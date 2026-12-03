@@ -92,6 +92,12 @@
       <artifactId>hibernate-validator</artifactId>
       <version>${hibernate.validator.version}</version>
     </dependency>
+    <dependency>
+      <groupId>org.glassfish.jersey.core</groupId>
+      <artifactId>jersey-common</artifactId>
+      <version>${jersey-bom.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
 </project>

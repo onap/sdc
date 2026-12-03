@@ -30,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.servlet.http.HttpServletRequest;
@@ -70,11 +71,24 @@ class FeServerRequestLogTest {
             connection.setRequestProperty("USER_ID", "cs0008");
             connection.setRequestProperty("X-Forwarded-For", "203.0.113.7");
             assertEquals(204, connection.getResponseCode());
+            assertEquals(List.of("203.0.113.7 cs0008 \"GET /sdc1/rest/version HTTP/1.1\" 204"), awaitLogLines(logDir));
         } finally {
             server.stop();
         }
+    }
 
-        assertEquals(List.of("203.0.113.7 cs0008 \"GET /sdc1/rest/version HTTP/1.1\" 204"), logLines(logDir));
+    /**
+     * Jetty logs a request only after the response has reached the client, through a writer thread that drops whatever
+     * is still queued when the server stops, so the line has to be awaited while the server runs.
+     */
+    private static List<String> awaitLogLines(Path logDir) throws IOException, InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        List<String> lines = logLines(logDir);
+        while (lines.isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+            lines = logLines(logDir);
+        }
+        return lines;
     }
 
     private static List<String> logLines(Path logDir) throws IOException {

@@ -169,9 +169,10 @@ Modifications copyright (c) 2018-2019 Nokia
     <staging.profile.id>176c31dfe190a</staging.profile.id>
     <!--togglz version-->
     <togglz.version>3.3.3</togglz.version>
+    <json-simple.version>1.1</json-simple.version>
 
     <!--sdc-security-utils-->
-    <security.util.lib.version>1.9.0</security.util.lib.version>
+    <security.util.lib.version>2.0.0</security.util.lib.version>
     <!--jacoco-->
     <jacoco.version>0.8.7</jacoco.version>
 
