@@ -65,8 +65,6 @@
         <jackson.annotations.version>${jackson.version}</jackson.annotations.version>
         <jackson.dataformat.version>${jackson.version}</jackson.dataformat.version>
         <jcommander.version>1.58</jcommander.version>
-        <jersey.core.version>1.19.1</jersey.core.version>
-        <jersey.multipart.version>1.18.1</jersey.multipart.version>
         <org.everit.json.schema.version>1.5.1</org.everit.json.schema.version>
         <slf4j.version>${slf4j-api.version}</slf4j.version>
         <spring.framework.version>${spring.version}</spring.framework.version>
