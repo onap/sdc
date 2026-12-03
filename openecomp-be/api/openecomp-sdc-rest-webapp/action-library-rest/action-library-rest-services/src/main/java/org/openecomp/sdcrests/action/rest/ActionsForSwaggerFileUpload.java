@@ -3,6 +3,7 @@
  * SDC
  * ================================================================================
  * Copyright (C) 2017 AT&T Intellectual Property. All rights reserved.
+ * Modifications Copyright (C) 2026 Deutsche Telekom AG. All rights reserved.
  * ================================================================================
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,7 +20,6 @@
  */
 package org.openecomp.sdcrests.action.rest;
 
-import com.sun.jersey.multipart.FormDataParam;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.tags.Tags;
@@ -69,7 +69,7 @@ public interface ActionsForSwaggerFileUpload {
                             @Multipart(value = "artifactCategory", required = false) String artifactCategory,
                             @Multipart(value = "artifactDescription", required = false) String artifactDescription,
                             @Multipart(value = "artifactProtection", required = false) String artifactProtection,
-                            @HeaderParam("Content-MD5") String checksum, @FormDataParam(value = "uploadArtifact") InputStream artifactToUpload,
+                            @HeaderParam("Content-MD5") String checksum, @Multipart(value = "uploadArtifact", required = false) InputStream artifactToUpload,
                             @Context HttpServletRequest servletRequest);
 
     @PUT
@@ -82,6 +82,6 @@ public interface ActionsForSwaggerFileUpload {
                             @Multipart(value = "artifactCategory", required = false) String artifactCategory,
                             @Multipart(value = "artifactDescription", required = false) String artifactDescription,
                             @Multipart(value = "artifactProtection", required = false) String artifactProtection,
-                            @HeaderParam("Content-MD5") String checksum, @FormDataParam(value = "updateArtifact") InputStream artifactToUpdate,
+                            @HeaderParam("Content-MD5") String checksum, @Multipart(value = "updateArtifact", required = false) InputStream artifactToUpdate,
                             @Context HttpServletRequest servletRequest);
 }
