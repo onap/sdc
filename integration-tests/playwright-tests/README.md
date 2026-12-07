@@ -125,7 +125,10 @@ Assumes the images already exist locally (step 1). Reports:
 | JUnit XML            | `integration-tests/target/playwright-reports/results.xml` |
 | Screenshots & traces | `integration-tests/target/playwright-results/`            |
 
-`trace: 'on'` is set unconditionally in `playwright.config.ts`, so every run leaves a trace.
+`playwright.config.ts` sets `trace: 'retain-on-failure-and-retries'`: every attempt is recorded,
+but a trace is kept only for an attempt that failed and for every retry. A green test therefore
+leaves no trace; a flaky one leaves both the failed first attempt and the passing retry, which is
+the pair to compare. Need a trace of a passing test locally? Run with `--trace on`.
 `npx playwright show-trace <zip>` is by far the fastest way to diagnose a failure — pointed at a
 single trace zip out of `playwright-results/`, **not** at a whole report bundle (see CI below).
 
@@ -638,8 +641,8 @@ mvn clean install -P all,docker -DskipTests ...          # build images
 mvn verify -P run-integration-tests-playwright -f integration-tests/pom.xml
 ```
 
-Every run uploads a `playwright-report` artifact — the HTML report, with every screenshot and
-trace embedded in it, plus the JUnit XML — retained 14 days, with `if: always()` so a failing run
+Every run uploads a `playwright-report` artifact — the HTML report, with the screenshots and traces
+of failed attempts and retries embedded in it, plus the JUnit XML — retained 14 days, with `if: always()` so a failing run
 still produces it. Unzip it and serve it:
 
 ```bash
@@ -661,7 +664,7 @@ which says nothing about the real cause. With them, the viewer is served over HT
 to it instead. `show-trace` takes the same two flags.
 
 Also note `show-trace` is the wrong command for this artifact regardless: it is a *report* bundle —
-an `index.html` plus one trace zip per test under `playwright-report/data/`, keyed by content SHA-1
+an `index.html` plus one trace zip per kept attempt under `playwright-report/data/`, keyed by content SHA-1
 — not a trace. Use `show-report` on the extracted directory, or point `show-trace` at one member of
 `data/`.
 
@@ -669,8 +672,7 @@ The workflow deliberately does **not** upload the raw `target/playwright-results
 it is the one edit to avoid. The html reporter *copies* every attachment into
 `playwright-report/data/` keyed by content SHA-1, so shipping the output dir as well sent a second
 byte-identical copy of all 32 traces — 145 MB where 75 MB holds the same bytes (run #27; verified
-by hashing all 36 files). `trace: 'on'` stays as it is: one trace per test is the point, and it is
-the duplication that was wasteful, not the traces.
+by hashing all 36 files).
 
 On failure it additionally dumps `docker ps -a` plus the last 200 log lines of every container,
 because a stack that never became healthy is the most common failure mode and is invisible in the
