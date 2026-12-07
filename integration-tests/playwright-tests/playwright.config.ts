@@ -23,7 +23,7 @@ export default defineConfig({
   ],
   use: {
     baseURL: process.env.SDC_BASE_URL || 'http://localhost:8285',
-    trace: 'on',
+    trace: 'retain-on-failure-and-retries',
     screenshot: 'only-on-failure',
     ignoreHTTPSErrors: true,
   },
