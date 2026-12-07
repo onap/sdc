@@ -138,7 +138,6 @@ public final class FeServer {
         RewriteHandler rewrite = new RewriteHandler();
         rewrite.setRewriteRequestURI(true);
         rewrite.setRewritePathInfo(false);
-        rewrite.setOriginalPathAttribute("requestedPath");
         rewrite.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ASYNC);
         rewrite.addRule(new RedirectPatternRule("", "/sdc1"));
         rewrite.setHandler(gzip);

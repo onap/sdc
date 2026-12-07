@@ -16,7 +16,6 @@
         <module>openecomp-sdc-notification-api</module>
         <module>openecomp-sdc-notification-core</module>
         <module>openecomp-sdc-notification-worker</module>
-        <module>openecomp-sdc-notification-websocket</module>
     </modules>
 
 </project>

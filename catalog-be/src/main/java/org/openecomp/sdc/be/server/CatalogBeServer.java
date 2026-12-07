@@ -78,7 +78,6 @@ final class CatalogBeServer {
         RewriteHandler rewrite = new RewriteHandler();
         rewrite.setRewriteRequestURI(true);
         rewrite.setRewritePathInfo(false);
-        rewrite.setOriginalPathAttribute("requestedPath");
         rewrite.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ASYNC);
         rewrite.addRule(new RedirectPatternRule("", "/swagger-ui/index.html"));
         rewrite.setHandler(new HandlerCollection(server.getHandler(), defaultHandler));
