@@ -1,15 +1,12 @@
 FROM eclipse-temurin:11-jre-alpine
 
 USER root
-RUN addgroup -S onap && adduser -S -G onap onap
 ARG JETTY_FOLDER=/app/jetty
 
 ENV JETTY_BASE=$JETTY_FOLDER
 
 RUN mkdir -p $JETTY_FOLDER/config/catalog-be $JETTY_FOLDER/etc $JETTY_FOLDER/logs $JETTY_FOLDER/otel \
-    $JETTY_FOLDER/plugins $JETTY_FOLDER/resources $JETTY_FOLDER/temp && chown -R onap:onap $JETTY_FOLDER
-
-USER onap
+    $JETTY_FOLDER/plugins $JETTY_FOLDER/resources $JETTY_FOLDER/temp && chmod 1777 $JETTY_FOLDER/logs
 
 # Download the OpenTelemetry Java Agent. The self-signed keystore serves the HTTPS connector unless a deployment
 # configures its own; the passwords are the defaults CatalogBeServer uses, as Jetty's distribution did.
@@ -18,18 +15,18 @@ RUN wget -q https://github.com/open-telemetry/opentelemetry-java-instrumentation
     keytool -genkeypair -alias jetty -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=sdc-be" \
     -storetype JKS -keystore $JETTY_FOLDER/etc/keystore -storepass storepwd -keypass keypwd
 
-COPY --chown=onap:onap onap-sdc-backend/lib/ $JETTY_FOLDER/lib/
-COPY --chown=onap:onap onap-sdc-backend/webapp/ $JETTY_FOLDER/webapp/
-COPY --chown=onap:onap onap-sdc-backend/catalog-be.jar $JETTY_FOLDER/
+COPY onap-sdc-backend/lib/ $JETTY_FOLDER/lib/
+COPY onap-sdc-backend/webapp/ $JETTY_FOLDER/webapp/
+COPY onap-sdc-backend/catalog-be.jar $JETTY_FOLDER/
 
-COPY --chown=onap:onap startup.sh $JETTY_FOLDER/
-COPY --chown=onap:onap files/logback.xml $JETTY_FOLDER/config/catalog-be/
-COPY --chown=onap:onap files/ecomp-error-configuration.yaml $JETTY_FOLDER/config/catalog-be/ecomp-error-configuration.yaml
-COPY --chown=onap:onap files/error-configuration.yaml $JETTY_FOLDER/config/catalog-be/error-configuration.yaml
-COPY --chown=onap:onap files/BE_3_setup_key_and_trust_store.sh $JETTY_FOLDER/
-RUN chmod +x /app/jetty/BE_3_setup_key_and_trust_store.sh
+COPY startup.sh $JETTY_FOLDER/
+COPY files/logback.xml $JETTY_FOLDER/config/catalog-be/
+COPY files/ecomp-error-configuration.yaml $JETTY_FOLDER/config/catalog-be/ecomp-error-configuration.yaml
+COPY files/error-configuration.yaml $JETTY_FOLDER/config/catalog-be/error-configuration.yaml
+COPY files/BE_3_setup_key_and_trust_store.sh $JETTY_FOLDER/
+RUN chmod 755 $JETTY_FOLDER/BE_3_setup_key_and_trust_store.sh $JETTY_FOLDER/startup.sh && chmod -R a+rX $JETTY_FOLDER
 
-RUN chmod 770 $JETTY_FOLDER/startup.sh
+USER 65534
 
 WORKDIR $JETTY_FOLDER
 
