@@ -37,6 +37,7 @@ import static org.mockito.Mockito.when;
 import static org.openecomp.sdc.tosca.csar.CSARConstants.MAIN_SERVICE_TEMPLATE_MF_FILE_NAME;
 import static org.openecomp.sdc.tosca.csar.CSARConstants.TOSCA_META_ORIG_PATH_FILE_NAME;
 import static org.openecomp.sdc.tosca.csar.ToscaMetadataFileInfo.TOSCA_META_PATH_FILE_NAME;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +94,9 @@ import org.openecomp.sdc.versioning.dao.types.Version;
 import org.openecomp.sdc.versioning.dao.types.VersionStatus;
 import org.openecomp.sdc.versioning.types.VersionInfo;
 import org.openecomp.sdc.versioning.types.VersionableEntityAction;
+import java.io.File;
+import java.nio.ByteBuffer;
+import org.apache.commons.lang3.tuple.Pair;
 
 class VendorSoftwareProductManagerImplTest {
 
@@ -551,6 +555,39 @@ class VendorSoftwareProductManagerImplTest {
         assertEquals(actual.getVendorId(), expected.getVendorId());
         assertEquals(actual.getLicenseAgreement(), expected.getLicenseAgreement());
         assertEquals(actual.getFeatureGroups(), expected.getFeatureGroups());
+    }
+
+    @Test
+    void getTranslatedFileReturnsThePackageWithoutWritingAFile() {
+        final PackageInfo packageInfo = new PackageInfo(VSP_ID, VERSION10);
+        packageInfo.setTranslatedFile(ByteBuffer.wrap("csar".getBytes()));
+        doReturn(packageInfo).when(packageInfoDao).get(any(PackageInfo.class));
+
+        final Pair<String, byte[]> translatedFile = vendorSoftwareProductManager.getTranslatedFile(VSP_ID, VERSION10);
+
+        assertEquals(VendorSoftwareProductConstants.VSP_PACKAGE_ZIP, translatedFile.getLeft());
+        assertArrayEquals("csar".getBytes(), translatedFile.getRight());
+        assertFalse(new File(VendorSoftwareProductConstants.VSP_PACKAGE_ZIP).exists());
+    }
+
+    @Test
+    void getInformationArtifactIsNamedAfterTheVsp() throws IOException {
+        final VspDetails vsp = new VspDetails(VSP_ID, VERSION10);
+        vsp.setName("Vsp1");
+        doReturn(vsp).when(vspInfoDaoMock).get(any(VspDetails.class));
+        doReturn("info").when(informationArtifactGeneratorMock).generate(VSP_ID, VERSION10);
+
+        final Pair<String, byte[]> informationArtifact = vendorSoftwareProductManager.getInformationArtifact(VSP_ID, VERSION10);
+
+        assertEquals("VSP_Vsp1_Information.txt", informationArtifact.getLeft());
+        assertArrayEquals("info".getBytes(), informationArtifact.getRight());
+        assertFalse(new File(informationArtifact.getLeft()).exists());
+    }
+
+    @Test
+    void getInformationArtifactOfAMissingVspIsNull() {
+        doReturn(null).when(vspInfoDaoMock).get(any(VspDetails.class));
+        assertNull(vendorSoftwareProductManager.getInformationArtifact(VSP_ID, VERSION10));
     }
 
 }

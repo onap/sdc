@@ -15,12 +15,12 @@
  */
 package org.openecomp.sdcrests.vsp.rest.services;
 
-import java.io.File;
 import java.io.InputStream;
 import java.util.Collection;
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
 import org.apache.cxf.jaxrs.ext.multipart.Attachment;
+import org.apache.commons.lang3.tuple.Pair;
 import org.openecomp.sdc.activitylog.ActivityLogManager;
 import org.openecomp.sdc.activitylog.ActivityLogManagerFactory;
 import org.openecomp.sdc.activitylog.dao.type.ActivityLogEntity;
@@ -127,13 +127,11 @@ public class ComponentProcessesImpl implements ComponentProcesses {
     public Response getUploadedFile(String vspId, String versionId, String componentId, String processId, String user) {
         Version vspVersion = new Version(versionId);
         validateComponentExistence(vspId, vspVersion, componentId, user);
-        File file = processManager.getProcessArtifact(vspId, vspVersion, componentId, processId);
-        Response.ResponseBuilder response = Response.ok(file);
+        Pair<String, byte[]> file = processManager.getProcessArtifact(vspId, vspVersion, componentId, processId);
         if (file == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        response.header("Content-Disposition", "attachment; filename=" + file.getName());
-        return response.build();
+        return Response.ok(file.getRight()).header("Content-Disposition", "attachment; filename=" + file.getLeft()).build();
     }
 
     @Override

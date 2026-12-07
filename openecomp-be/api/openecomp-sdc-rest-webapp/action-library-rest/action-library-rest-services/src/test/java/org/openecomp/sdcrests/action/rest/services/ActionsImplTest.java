@@ -26,6 +26,7 @@ import static org.mockito.Mockito.when;
 import static org.openecomp.sdc.action.ActionConstants.X_OPEN_ECOMP_INSTANCE_ID_HEADER_PARAM;
 import static org.openecomp.sdc.action.ActionConstants.X_OPEN_ECOMP_REQUEST_ID_HEADER_PARAM;
 
+import java.io.File;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -295,12 +296,15 @@ public class ActionsImplTest {
     public void testDownloadArtifactShouldPassForHappyScenario() {
         ActionArtifact actionArtifact = new ActionArtifact();
         actionArtifact.setArtifactUuId("artifactUUID");
-        actionArtifact.setArtifact(new byte[0]);
+        actionArtifact.setArtifact("artifact".getBytes());
         actionArtifact.setArtifactName("artifactName");
 
         when(actionManager.downloadArtifact(anyString(), anyString())).thenReturn(actionArtifact);
         Response response = action.downloadArtifact("actionUUID", "artifactUUID", request);
         Assert.assertEquals(200, response.getStatus());
+        Assert.assertArrayEquals("artifact".getBytes(), (byte[]) response.getEntity());
+        Assert.assertEquals("8", response.getHeaderString("Content-Length"));
+        Assert.assertFalse(new File("artifactName").exists());
     }
 
     @Test(expected = ActionException.class)

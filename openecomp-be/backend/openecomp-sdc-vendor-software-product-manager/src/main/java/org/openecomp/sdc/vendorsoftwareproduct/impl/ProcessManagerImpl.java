@@ -15,12 +15,11 @@
  */
 package org.openecomp.sdc.vendorsoftwareproduct.impl;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Collection;
+import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.apache.commons.lang3.tuple.Pair;
 import org.openecomp.core.dao.UniqueValueDao;
 import org.openecomp.core.util.UniqueValueUtil;
 import org.openecomp.core.utilities.file.FileUtils;
@@ -99,15 +98,9 @@ public class ProcessManagerImpl implements ProcessManager {
     }
 
     @Override
-    public File getProcessArtifact(String vspId, Version version, String componentId, String processId) {
+    public Pair<String, byte[]> getProcessArtifact(String vspId, Version version, String componentId, String processId) {
         ProcessEntity retrieved = getValidatedProcessArtifact(vspId, version, componentId, processId);
-        File file = new File(String.format("%s_%s_%s", vspId, componentId, processId));
-        try (FileOutputStream fos = new FileOutputStream(file)) {
-            fos.write(retrieved.getArtifact().array());
-        } catch (IOException exception) {
-            throw new CoreException(new UploadInvalidErrorBuilder().build(), exception);
-        }
-        return file;
+        return new ImmutablePair<>(String.format("%s_%s_%s", vspId, componentId, processId), retrieved.getArtifact().array());
     }
 
     @Override
