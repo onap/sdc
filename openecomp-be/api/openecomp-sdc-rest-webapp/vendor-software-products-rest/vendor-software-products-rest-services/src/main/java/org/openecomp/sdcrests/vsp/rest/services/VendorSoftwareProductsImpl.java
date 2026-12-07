@@ -25,7 +25,6 @@ import static org.openecomp.sdc.versioning.VersioningNotificationConstansts.SUBM
 import static org.openecomp.sdc.versioning.VersioningNotificationConstansts.VERSION_ID;
 import static org.openecomp.sdc.versioning.VersioningNotificationConstansts.VERSION_NAME;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Collection;
@@ -45,6 +44,7 @@ import javax.inject.Named;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.core.Response;
 import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.openecomp.core.dao.UniqueValueDaoFactory;
 import org.openecomp.core.util.UniqueValueUtil;
 import org.openecomp.sdc.activitylog.ActivityLogManager;
@@ -508,13 +508,11 @@ public class VendorSoftwareProductsImpl implements VendorSoftwareProducts {
                 throw new CoreException(new RequestedVersionInvalidErrorBuilder().build());
             }
         }
-        File zipFile = vendorSoftwareProductManager.getTranslatedFile(vspId, version);
-        Response.ResponseBuilder response = Response.ok(zipFile);
+        Pair<String, byte[]> zipFile = vendorSoftwareProductManager.getTranslatedFile(vspId, version);
         if (zipFile == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        response.header(CONTENT_DISPOSITION, ATTACHMENT_FILENAME + zipFile.getName());
-        return response.build();
+        return Response.ok(zipFile.getRight()).header(CONTENT_DISPOSITION, ATTACHMENT_FILENAME + zipFile.getLeft()).build();
     }
 
     @Override
@@ -544,13 +542,12 @@ public class VendorSoftwareProductsImpl implements VendorSoftwareProducts {
 
     @Override
     public Response getVspInformationArtifact(String vspId, String versionId, String user) {
-        File textInformationArtifact = vendorSoftwareProductManager.getInformationArtifact(vspId, new Version(versionId));
-        Response.ResponseBuilder response = Response.ok(textInformationArtifact);
+        Pair<String, byte[]> textInformationArtifact = vendorSoftwareProductManager.getInformationArtifact(vspId, new Version(versionId));
         if (textInformationArtifact == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        response.header(CONTENT_DISPOSITION, ATTACHMENT_FILENAME + textInformationArtifact.getName());
-        return response.build();
+        return Response.ok(textInformationArtifact.getRight())
+            .header(CONTENT_DISPOSITION, ATTACHMENT_FILENAME + textInformationArtifact.getLeft()).build();
     }
 
     @Override

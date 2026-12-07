@@ -19,9 +19,9 @@
  */
 package org.openecomp.sdc.vendorsoftwareproduct;
 
-import java.io.File;
 import java.io.InputStream;
 import java.util.Collection;
+import org.apache.commons.lang3.tuple.Pair;
 import org.openecomp.sdc.vendorsoftwareproduct.dao.type.ProcessEntity;
 import org.openecomp.sdc.versioning.dao.types.Version;
 
@@ -39,7 +39,7 @@ public interface ProcessManager {
 
     void deleteProcess(String vspId, Version version, String componentId, String processId);
 
-    File getProcessArtifact(String vspId, Version version, String componentId, String processId);
+    Pair<String, byte[]> getProcessArtifact(String vspId, Version version, String componentId, String processId);
 
     void deleteProcessArtifact(String vspId, Version version, String componentId, String processId);
 

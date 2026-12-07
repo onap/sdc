@@ -23,6 +23,8 @@ package org.openecomp.sdcrests.vsp.rest.services;
 import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.apache.cxf.jaxrs.ext.multipart.ContentDisposition;
 import org.apache.http.HttpStatus;
+import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.apache.commons.lang3.tuple.Pair;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -98,7 +100,7 @@ public class ComponentProcessesImplTest {
               ArgumentMatchers.eq(componentId),
               ArgumentMatchers.eq(processId))).thenReturn(pe);
 
-      File processArtifact = new File(vspId);
+      Pair<String, byte[]> processArtifact = new ImmutablePair<>(vspId, "artifact".getBytes());
       when(processManager.getProcessArtifact(
               ArgumentMatchers.eq(vspId),
               ArgumentMatchers.any(),
@@ -181,6 +183,7 @@ public class ComponentProcessesImplTest {
     Response rsp = cpi.getUploadedFile(vspId, versionId, componentId, processId, user);
     Assert.assertEquals("Response should be 200", HttpStatus.SC_OK, rsp.getStatus());
     Assert.assertNotEquals(rsp.getHeaderString("Content-Disposition").indexOf(vspId),-1);
+    Assert.assertArrayEquals("artifact".getBytes(), (byte[]) rsp.getEntity());
   }
 
 

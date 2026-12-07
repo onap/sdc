@@ -22,6 +22,7 @@
 package org.openecomp.sdcrests.vsp.rest.services;
 
 import static ch.qos.logback.classic.util.ContextInitializer.CONFIG_FILE_PROPERTY;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -51,6 +52,7 @@ import java.util.UUID;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.core.Response;
 import org.apache.http.HttpStatus;
+import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -434,5 +436,23 @@ class VendorSoftwareProductsImplTest {
         tenantItem.setTenant(tenant);
         tenantItem.setModificationTime(new Date(modificationTime));
         return tenantItem;
+    }
+
+    @Test
+    void getVspInformationArtifactReturnsTheArtifactAsAnAttachment() {
+        when(vendorSoftwareProductManager.getInformationArtifact(vspId, new Version("1.0")))
+            .thenReturn(new ImmutablePair<>("VSP_Vsp1_Information.txt", "info".getBytes()));
+
+        final Response response = vendorSoftwareProducts.getVspInformationArtifact(vspId, "1.0", user);
+
+        assertEquals(HttpStatus.SC_OK, response.getStatus());
+        assertArrayEquals("info".getBytes(), (byte[]) response.getEntity());
+        assertEquals("attachment; filename=VSP_Vsp1_Information.txt", response.getHeaderString("Content-Disposition"));
+    }
+
+    @Test
+    void getVspInformationArtifactOfAMissingVspIsNotFound() {
+        final Response response = vendorSoftwareProducts.getVspInformationArtifact(vspId, "1.0", user);
+        assertEquals(HttpStatus.SC_NOT_FOUND, response.getStatus());
     }
 }

@@ -53,6 +53,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import org.apache.commons.lang3.tuple.Pair;
 
 public class ProcessManagerImplTest {
 
@@ -280,10 +281,11 @@ public class ProcessManagerImplTest {
     doReturn(processArtifact).when(processDaoMock)
         .getArtifact(any(ProcessEntity.class));
 
-    File actual =
+    Pair<String, byte[]> actual =
         processManager.getProcessArtifact(VSP_ID, VERSION, COMPONENT_ID, PROCESS1_ID);
-    Assert.assertNotNull(actual);
-    actual.delete();
+    Assert.assertEquals(String.format("%s_%s_%s", VSP_ID, COMPONENT_ID, PROCESS1_ID), actual.getLeft());
+    Assert.assertArrayEquals("bla bla".getBytes(), actual.getRight());
+    Assert.assertFalse(new File(actual.getLeft()).exists());
   }
 
   @Test
