@@ -483,13 +483,6 @@
             <scope>compile</scope>
         </dependency>
 
-        <!-- Spring integration (optional) -->
-        <dependency>
-            <groupId>org.togglz</groupId>
-            <artifactId>togglz-spring-web</artifactId>
-            <version>${togglz.version}</version>
-        </dependency>
-
         <dependency>
             <groupId>org.codehaus.janino</groupId>
             <artifactId>janino</artifactId>
@@ -692,7 +685,6 @@
             </exclusions>
         </dependency>
 
-        <!--Jetty Proxy-->
         <dependency>
             <groupId>org.eclipse.jetty</groupId>
             <artifactId>jetty-http</artifactId>
@@ -700,25 +692,6 @@
             <scope>compile</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.eclipse.jetty</groupId>
-            <artifactId>jetty-proxy</artifactId>
-            <version>${jetty.version}</version>
-            <scope>compile</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.jetty</groupId>
-            <artifactId>jetty-servlets</artifactId>
-            <version>${jetty.version}</version>
-            <scope>compile</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.eclipse.jetty</groupId>
-                    <artifactId>jetty-http</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
         <!-- System metrics -->
         <dependency>
             <groupId>org.fusesource</groupId>

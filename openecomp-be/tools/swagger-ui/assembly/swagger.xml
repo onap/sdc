@@ -26,10 +26,6 @@
             <outputDirectory>/lib</outputDirectory>
         </fileSet>
         <fileSet>
-            <directory>WEB-INF</directory>
-            <outputDirectory>/WEB-INF</outputDirectory>
-        </fileSet>
-        <fileSet>
             <directory>.</directory>
             <outputDirectory>/</outputDirectory>
             <includes>

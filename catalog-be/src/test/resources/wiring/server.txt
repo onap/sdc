@@ -4,7 +4,7 @@ connector http/1.1 port=8080 idle-timeout=30000 compliance=RFC7230_LEGACY
 connector ssl+http/1.1 port=8443 idle-timeout=30000 compliance=RFC7230
   send-server-version=false send-date-header=false header-cache-size=1024 secure-port=8443 customizers=[SecureRequestCustomizer]
 handler RewriteHandler
-  rewrite-request-uri=true rewrite-path-info=false original-path-attribute=requestedPath
+  rewrite-request-uri=true rewrite-path-info=false original-path-attribute=null
   rule org.eclipse.jetty.rewrite.handler.RedirectPatternRule[HT][][302>/swagger-ui/index.html]
   handler HandlerCollection
     handler WebAppContext /
