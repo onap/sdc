@@ -169,7 +169,21 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: ${{ env.JAVA_DISTRIBUTION }}
-          cache: maven
+
+      # actions/cache rather than setup-java's 'cache: maven', whose key has no restore-keys,
+      # so every change that touches a pom would start cold. SDC's own artifacts are left out:
+      # the build reinstalls them anyway, and a stale copy would let a change that drops a
+      # module still resolve it.
+      - name: Cache Maven repository
+        # yamllint disable-line rule:line-length
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/org/openecomp/sdc
+            !~/.m2/repository/org/onap/sdc/common
+          key: playwright-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: playwright-maven-
 
       - name: Set up Node ${{ env.NODE_VERSION }}
         # yamllint disable-line rule:line-length
@@ -263,7 +277,6 @@ jobs:
             -DskipYamlJsonValidator=true \
             -Ddocker.skip.push=true \
             -Dnpm.registry=${NPM_REGISTRY} \
-            -Dmaven.repo.local=/tmp/r \
             --batch-mode --no-transfer-progress
 
       - name: Report disk usage after build
@@ -288,7 +301,6 @@ jobs:
             -Ddocker.keepContainer=true \
             -Ddocker.skip.push=true \
             -Dnpm.registry=${NPM_REGISTRY} \
-            -Dmaven.repo.local=/tmp/r \
             --batch-mode --no-transfer-progress
 
       # A stack that never became healthy is the most common failure mode and is invisible
