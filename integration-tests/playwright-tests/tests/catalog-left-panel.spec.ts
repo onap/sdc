@@ -32,6 +32,7 @@ import {
 import { createCategory, createSubCategory, categoryName } from './fixtures/admin';
 
 test.describe.configure({ timeout: 300_000 });
+test.use({ sdcShell: false });
 
 /** A search term shared by every asset a test seeds and by nothing else in the catalog. */
 const tag = () => uniqueName('Pwcat').slice(2);

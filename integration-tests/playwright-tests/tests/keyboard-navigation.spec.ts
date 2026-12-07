@@ -20,6 +20,8 @@
 
 import { test, expect, SEL, ADMIN_USER, gotoCold, gotoWorkspaceTab, currentRoute } from './fixtures/sdc';
 
+test.use({ sdcShell: false });
+
 test.describe('keyboard navigation', () => {
     for (const route of ['/catalog', '/dashboard', '/onboardVendor']) {
         test(`skip link on ${route} moves focus into main and keeps the route`, async ({ sdcPage }) => {

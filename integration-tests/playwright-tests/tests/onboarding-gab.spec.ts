@@ -76,6 +76,8 @@ const CASES: GabCase[] = [
     },
 ];
 
+test.use({ sdcShell: false });
+
 test.describe('generic artifact browser', () => {
     for (const c of CASES) {
         test(`${c.title}: the magnifier shows the artifact as a table`, async ({ sdcPage, api }) => {

@@ -67,6 +67,8 @@ async function probe(page: Page, selector: string) {
     }, selector);
 }
 
+test.use({ sdcShell: false });
+
 test.describe('workspace top-bar controls', () => {
 
     test('a checked-out service offers Delete version but not Archive', async ({ sdcPage, api }) => {

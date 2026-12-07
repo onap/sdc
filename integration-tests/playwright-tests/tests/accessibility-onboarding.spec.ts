@@ -95,6 +95,8 @@ const VSP_SCREENS: ScreenScan[] = [
     { screen: 'SOFTWARE_PRODUCT_ACTIVITY_LOG', ready: ACTIVITY_READY, known: [] },
 ];
 
+test.use({ sdcShell: false });
+
 test.describe('accessibility ratchet: onboarding', () => {
     test('vlm versions page: no axe violations beyond the known list', async ({ sdcPage, api }) => {
         const vlm = await submittedVlm(api);

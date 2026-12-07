@@ -22,6 +22,8 @@ import { test, expect, SEL, gotoCold } from './fixtures/sdc';
 
 const TOOLTIP = '.sdc-glossary-tooltip';
 
+test.use({ sdcShell: false });
+
 test.describe('glossary', () => {
     test('catalog tile badges show long names and explain them on hover', async ({ sdcPage }) => {
         await gotoCold(sdcPage, '/catalog');

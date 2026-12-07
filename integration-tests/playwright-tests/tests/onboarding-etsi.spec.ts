@@ -32,6 +32,7 @@ import {
 } from './fixtures/onboarding';
 
 test.describe.configure({ timeout: 180_000 });
+test.use({ sdcShell: false });
 
 function entriesUnder(csar: Csar, folder: string): string[] {
     return csar.entries().filter(e => e.startsWith(folder));

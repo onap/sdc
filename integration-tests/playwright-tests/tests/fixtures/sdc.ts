@@ -43,7 +43,7 @@
  * See README.md "Navigation contract" for the full rationale.
  */
 
-import { test as base, expect, Page, APIRequestContext, APIResponse } from '@playwright/test';
+import { test as base, expect, Page, APIRequestContext, APIResponse, BrowserContext } from '@playwright/test';
 
 /** Epoch ms alone collides across parallel workers, and the backend rejects a duplicate name. */
 export function uniqueName(prefix: string): string {
@@ -325,8 +325,30 @@ export async function login(page: Page, userId: string = DESIGNER_USER): Promise
     await page.locator('input[name="password"]').fill(SIM_PASSWORD);
     await page.locator('input[value="Login"]').click();
     await page.waitForURL('**/sdc1**', { timeout: 30_000 });
+    await expectShell(page, userId);
+}
+
+async function expectShell(page: Page, userId: string): Promise<void> {
     const shell = userId === ADMIN_USER ? SEL.adminUserManagementTab : SEL.homeButton;
     await expect(page.locator(shell)).toBeVisible({ timeout: 30_000 });
+}
+
+type SessionCookies = Parameters<BrowserContext['addCookies']>[0];
+
+/**
+ * Posts the simulator's login form outside the browser and returns the cookies it set. The
+ * simulator keeps no server-side session: its login is nothing but these session cookies
+ * (USER_ID, HTTP_IV_USER, HTTP_CSP_*, the portal cookie), which it reads back on every request,
+ * so one set is valid in any number of browser contexts for as long as the stack runs. The dev
+ * server's /login gateway behaves the same way.
+ */
+async function sessionCookies(request: APIRequestContext, userId: string): Promise<SessionCookies> {
+    const r = await request.post('/login', { form: { userId, password: SIM_PASSWORD }, maxRedirects: 0 });
+    expect(r.status(), `simulator login as ${userId} failed: ${await r.text()}`).toBe(302);
+    const { cookies } = await request.storageState();
+    expect(cookies.map(c => `${c.name}=${c.value}`), `simulator login as ${userId} set no USER_ID cookie`)
+        .toContain(`USER_ID=${userId}`);
+    return cookies;
 }
 
 // ---------------------------------------------------------------------------
@@ -392,7 +414,7 @@ export async function gotoWorkspaceTab(
     if (cold) {
         await gotoCold(page, path);
     } else {
-        await page.evaluate((p) => { window.location.hash = `#!${p}`; }, path);
+        await assignHash(page, path);
     }
     await settles(page);
     if (expectTab) {
@@ -402,9 +424,17 @@ export async function gotoWorkspaceTab(
     }
 }
 
+async function assignHash(page: Page, path: string): Promise<void> {
+    if (page.url() === 'about:blank') {
+        throw new Error(`no SDC app loaded to navigate in-page to '${path}': with sdcShell: false the `
+            + 'first navigation must be gotoCold() or gotoWorkspaceTab({ cold: true })');
+    }
+    await page.evaluate((p) => { window.location.hash = `#!${p}`; }, path);
+}
+
 /** Navigates to a top-level route (dashboard, catalog, onboardVendor, adminDashboard, …). */
 export async function gotoTopLevel(page: Page, path: string): Promise<void> {
-    await page.evaluate((p) => { window.location.hash = `#!${p}`; }, path);
+    await assignHash(page, path);
     await settles(page);
 }
 
@@ -813,22 +843,59 @@ export class SdcApi {
 interface SdcFixtures {
     /** Simulator user `sdcPage` logs in as. Override per describe with `test.use({ sdcUser: ADMIN_USER })`. */
     sdcUser: string;
+    /**
+     * Whether `sdcPage` loads the app before the test starts. `test.use({ sdcShell: false })` hands
+     * over a logged-in but blank page, for specs whose every test starts with a cold navigation:
+     * loading the shell first would bootstrap the app twice.
+     */
+    sdcShell: boolean;
     /** A page already logged in as `sdcUser` (cs0008, DESIGNER, by default) with the SDC shell rendered. */
     sdcPage: Page;
     /** REST client for creating/deleting assets out-of-band. */
     api: SdcApi;
 }
 
-export const test = base.extend<SdcFixtures>({
-    sdcUser: [DESIGNER_USER, { option: true }],
+interface SdcWorkerFixtures {
+    /** The simulator session cookies of each user, logged in at most once per worker. */
+    sdcSessions: (userId: string) => Promise<SessionCookies>;
+}
 
-    sdcPage: async ({ page, sdcUser }, use) => {
-        // Must be registered BEFORE login: the request fires during app bootstrap, and a route
-        // added afterwards would miss it. See stubPluginsConfig() for why this is dev-server only.
+export const test = base.extend<SdcFixtures, SdcWorkerFixtures>({
+    sdcUser: [DESIGNER_USER, { option: true }],
+    sdcShell: [true, { option: true }],
+
+    sdcSessions: [async ({ playwright }, use, workerInfo) => {
+        const sessions = new Map<string, Promise<SessionCookies>>();
+        await use((userId) => {
+            if (!sessions.has(userId)) {
+                const session = (async () => {
+                    const request = await playwright.request.newContext({
+                        baseURL: workerInfo.project.use.baseURL, ignoreHTTPSErrors: true,
+                    });
+                    try {
+                        return await sessionCookies(request, userId);
+                    } finally {
+                        await request.dispose();
+                    }
+                })();
+                session.catch(() => sessions.delete(userId));
+                sessions.set(userId, session);
+            }
+            return sessions.get(userId)!;
+        });
+    }, { scope: 'worker' }],
+
+    sdcPage: async ({ page, sdcUser, sdcShell, sdcSessions }, use) => {
+        // Must be registered BEFORE the first navigation: the request fires during app bootstrap, and
+        // a route added afterwards would miss it. See stubPluginsConfig() for why this is dev-server only.
         if (IS_DEV_SERVER) {
             await stubPluginsConfig(page);
         }
-        await login(page, sdcUser);
+        await page.context().addCookies(await sdcSessions(sdcUser));
+        if (sdcShell) {
+            await page.goto('/sdc1');
+            await expectShell(page, sdcUser);
+        }
         await use(page);
     },
 

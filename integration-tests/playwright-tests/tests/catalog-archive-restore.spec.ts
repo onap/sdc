@@ -30,6 +30,7 @@ import {
 } from './fixtures/catalog';
 
 test.describe.configure({ timeout: 360_000 });
+test.use({ sdcShell: false });
 
 const ARCHIVED_ORIGINS = 'includes archived resources';
 

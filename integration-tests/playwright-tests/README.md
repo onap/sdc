@@ -306,7 +306,7 @@ for p in \
 done   # all three must be 200
 ```
 
-`stubPluginsConfig` is registered by the `sdcPage` fixture **before** `login()`, because the
+`stubPluginsConfig` is registered by the `sdcPage` fixture **before** the first navigation, because the
 request fires during bootstrap — a route added afterwards misses it. Note that dismissing the
 modal after login is *not* sufficient for the uicache case: that request fires lazily on first
 CATALOG navigation, so the modal reappears mid-spec. Prefer removing the 404 to racing its modal.
@@ -369,9 +369,22 @@ test('...', async ({ sdcPage, api }) => { ... });
 
 ### Fixtures
 
-- **`sdcPage`** — a page already logged in as `cs0008` (DESIGNER) with the shell rendered, and
-  the dev-server modal dismissed if applicable. `test.use({ sdcUser: ADMIN_USER })` logs in as
-  `jh0003` instead, who lands on the admin dashboard.
+- **`sdcPage`** — a page already logged in as `cs0008` (DESIGNER) with the shell rendered.
+  `test.use({ sdcUser: ADMIN_USER })` logs in as `jh0003` instead, who lands on the admin dashboard.
+
+  It does not go through the login form. The simulator keeps no server-side session: its login
+  sets eight session cookies (`USER_ID`, `HTTP_IV_USER`, `HTTP_CSP_*`, the portal cookie) and reads
+  `USER_ID` back on every request, with no expiry. So each worker POSTs `/login` once per user over
+  HTTP (`sdcSessions`) and every test's fresh browser context gets a copy of those cookies before
+  its first navigation. Specs about the login itself (`sdc-sanity.spec.ts`, `cr-base-type.spec.ts`,
+  the designer half of `admin-categories.spec.ts`) take the bare `page` and call `login()`, and
+  must keep doing so.
+
+  `test.use({ sdcShell: false })` skips the shell load and hands over a logged-in `about:blank`
+  page. Use it in a spec whose every test starts with `gotoCold()` (or `gotoWorkspaceTab({ cold:
+  true })`, `openCatalog()`, `openOnboardHome()`): the eager shell load would otherwise bootstrap
+  the app a second time, ~4 s per test. An in-page navigation on such a page throws rather than
+  timing out.
 - **`api`** — an `SdcApi` over Playwright's `APIRequestContext` for creating assets out of band.
   Deliberately *not* the page's `$http`: an in-page POST adds a pending request that the settle
   predicate then blocks on, which is what made the earlier specs racy. It also survives CR 3,

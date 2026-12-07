@@ -32,6 +32,7 @@ import {
 } from './fixtures/onboarding';
 
 test.describe.configure({ timeout: 180_000 });
+test.use({ sdcShell: false });
 
 /** Every `{fileName, type}` in HEAT.meta's import structure, nested env/volume/heat entries included. */
 function heatMetaArtifacts(node: any, out: { fileName: string; type: string }[] = []): { fileName: string; type: string }[] {

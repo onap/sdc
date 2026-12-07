@@ -43,6 +43,8 @@ const CASES = DIRS.flatMap(({ dir, outcome }) => fs.readdirSync(path.join(FILES_
     .sort()
     .map(f => ({ file: path.join(FILES_DIR, dir, f), outcome })));
 
+test.use({ sdcShell: false });
+
 for (const { file, outcome } of CASES) {
     test(`@helm-validator ${path.relative(FILES_DIR, file)}: charts validate with ${outcome === 'clean' ? 'no findings' : outcome}`,
         async ({ sdcPage, api }) => {

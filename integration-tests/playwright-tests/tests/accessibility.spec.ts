@@ -62,6 +62,8 @@ const OPEN: Record<PageName, (p: Page) => Promise<void>> = {
     vfCreateGeneral: p => gotoWorkspaceTab(p, { type: 'resource', tab: 'general', cold: true }),
 };
 
+test.use({ sdcShell: false });
+
 test.describe('accessibility ratchet', () => {
     for (const name of Object.keys(KNOWN) as PageName[]) {
         test(`${name}: no axe violations beyond the known list`, async ({ sdcPage }) => {
