@@ -46,7 +46,16 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.NetworkDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.NetworkRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-software-products/{vspId}/versions/{versionId}/networks", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-software-products/{vspId}/versions/{versionId}/networks")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,41 +63,58 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface Networks extends VspEntities {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor software product networks", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = NetworkDto.class)))))
-    Response list(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                  @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                  @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response list(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create a vendor software product network")
-    Response create(@Valid NetworkRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response create(
+        @RequestBody(required = false) @Valid NetworkRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{networkId}")
     @GET
     @Path("/{networkId}")
     @Operation(description = "Get vendor software product network", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = NetworkDto.class))))
-    Response get(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                 @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                 @Parameter(description = "Vendor software product network Id") @PathParam("networkId") String networkId,
-                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response get(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product network Id") @PathParam("networkId") @PathVariable("networkId") String networkId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{networkId}")
     @DELETE
     @Path("/{networkId}")
     @Operation(description = "Delete vendor software product network")
-    Response delete(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product network Id") @PathParam("networkId") String networkId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response delete(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product network Id") @PathParam("networkId") @PathVariable("networkId") String networkId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{networkId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{networkId}")
     @Operation(description = "Update vendor software product network")
-    Response update(@Valid NetworkRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product network Id") @PathParam("networkId") String networkId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response update(
+        @RequestBody(required = false) @Valid NetworkRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product network Id") @PathParam("networkId") @PathVariable("networkId") String networkId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

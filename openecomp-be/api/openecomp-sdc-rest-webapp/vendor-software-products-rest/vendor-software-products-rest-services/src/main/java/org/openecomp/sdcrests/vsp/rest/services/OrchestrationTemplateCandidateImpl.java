@@ -38,6 +38,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,12 +48,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import javax.activation.DataHandler;
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.tuple.Pair;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.sdc.activitylog.ActivityLogManager;
 import org.openecomp.sdc.activitylog.ActivityLogManagerFactory;
 import org.openecomp.sdc.activitylog.dao.type.ActivityLogEntity;
@@ -95,6 +94,7 @@ import org.openecomp.sdcrests.vsp.rest.mapping.MapValidationResponseToDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Named
 @Service("orchestrationTemplateCandidate")
@@ -131,7 +131,7 @@ public class OrchestrationTemplateCandidateImpl implements OrchestrationTemplate
     }
 
     @Override
-    public Response upload(String vspId, String versionId, final Attachment fileToUpload, final String user) {
+    public Response upload(String vspId, String versionId, final MultipartFile fileToUpload, final String user) {
         LOGGER.debug("STARTED -> OrchestrationTemplateCandidateImpl.upload");
         vspId = ValidationUtils.sanitizeInputString(vspId);
         versionId = ValidationUtils.sanitizeInputString(versionId);
@@ -144,15 +144,18 @@ public class OrchestrationTemplateCandidateImpl implements OrchestrationTemplate
                 throw vspUploadAlreadyInProgress(vspId, versionId).get();
             }
             final byte[] fileToUploadBytes;
-            final DataHandler dataHandler = fileToUpload.getDataHandler();
-            final var filename = ValidationUtils.sanitizeInputString(dataHandler.getName());
+            final var filename = ValidationUtils.sanitizeInputString(fileToUpload.getOriginalFilename());
             ArtifactInfo artifactInfo = null;
             final ArtifactStorageManager artifactStorageManager = storageFactory.createArtifactStorageManager();
             if (artifactStorageManager.isEnabled()) {
-                artifactInfo = handleArtifactStorage(vspId, versionId, filename, dataHandler, artifactStorageManager);
+                artifactInfo = handleArtifactStorage(vspId, versionId, filename, fileToUpload, artifactStorageManager);
                 fileToUploadBytes = artifactInfo.getBytes();
             } else {
-                fileToUploadBytes = fileToUpload.getObject(byte[].class);
+                try {
+                    fileToUploadBytes = fileToUpload.getBytes();
+                } catch (IOException ex) {
+                    throw new UncheckedIOException(ex);
+                }
             }
 
             vspUploadStatus = orchestrationTemplateCandidateUploadManager.putUploadInValidation(vspId, versionId, user);
@@ -214,7 +217,7 @@ public class OrchestrationTemplateCandidateImpl implements OrchestrationTemplate
     }
 
     private ArtifactInfo handleArtifactStorage(final String vspId, final String versionId, final String filename,
-                                               final DataHandler artifactDataHandler,
+                                               final MultipartFile artifact,
                                                final ArtifactStorageManager artifactStorageManager) {
         final PackageSizeReducer packageSizeReducer = storageFactory.createPackageSizeReducer().orElse(null);
         if (packageSizeReducer == null) {
@@ -229,7 +232,7 @@ public class OrchestrationTemplateCandidateImpl implements OrchestrationTemplate
             tempArtifactPath = folder.resolve(UUID.randomUUID().toString());
             Files.createDirectories(folder);
             LOGGER.debug("STARTED -> Transfer to '{}'", tempArtifactPath.toString());
-            try (final InputStream packageInputStream = artifactDataHandler.getInputStream();
+            try (final InputStream packageInputStream = artifact.getInputStream();
                 final var fileOutputStream = new FileOutputStream(tempArtifactPath.toFile())) {
                 packageInputStream.transferTo(fileOutputStream);
             }

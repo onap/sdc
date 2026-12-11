@@ -159,7 +159,6 @@ openecomp-be/tools/swagger-ui/api-docs/api.json
 # openecomp-ui
 #------------------------------------------------------------
 openecomp-ui/node/*
-openecomp-ui/yarn.lock
 
 *.orig
 

@@ -22,8 +22,8 @@
 package org.openecomp.sdcrests.vsp.rest.services;
 
 import javax.inject.Named;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.ProcessRequestDto;
 import org.openecomp.sdcrests.vsp.rest.ComponentProcesses;
 import org.openecomp.sdcrests.vsp.rest.Processes;
@@ -84,7 +84,7 @@ public class ProcessesImpl implements Processes {
     }
 
     @Override
-    public Response uploadFile(Attachment attachment, String vspId, String versionId, String processId, String user) {
+    public Response uploadFile(Part attachment, String vspId, String versionId, String processId, String user) {
         return componentProcesses.uploadFile(attachment, vspId, versionId, null, processId, user);
     }
 }
