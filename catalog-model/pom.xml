@@ -474,18 +474,6 @@
             <version>3.1.0</version>
         </dependency>
 
-        <dependency>
-            <groupId>com.googlecode.jmapper-framework</groupId>
-            <artifactId>jmapper-core</artifactId>
-            <version>${jMapper.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>com.thoughtworks.xstream</groupId>
-                    <artifactId>xstream</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-
         <!-- compile (not provided) scope: the agent silently ignores @WithSpan if the annotation is absent at runtime -->
         <dependency>
             <groupId>io.opentelemetry.instrumentation</groupId>

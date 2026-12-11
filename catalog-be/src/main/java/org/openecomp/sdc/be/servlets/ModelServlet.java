@@ -18,7 +18,6 @@
  */
 package org.openecomp.sdc.be.servlets;
 
-import com.googlecode.jmapper.JMapper;
 import com.jcabi.aspects.Loggable;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -109,7 +108,7 @@ public class ModelServlet extends AbstractValidationsServlet {
         final var modelName = ValidationUtils.sanitizeInputString(modelCreateRequest.getName().trim());
         try {
             final Model createdModel = modelBusinessLogic
-                .createModel(new JMapper<>(Model.class, ModelCreateRequest.class).getDestination(modelCreateRequest));
+                .createModel(new Model(modelCreateRequest.getName(), modelCreateRequest.getDerivedFrom(), modelCreateRequest.getModelType()));
             modelBusinessLogic.createModelImports(modelName, modelImportsZip);
             return buildOkResponse(getComponentsUtils().getResponseFormat(ActionStatus.CREATED),
                 RepresentationUtils.toRepresentation(createdModel));
