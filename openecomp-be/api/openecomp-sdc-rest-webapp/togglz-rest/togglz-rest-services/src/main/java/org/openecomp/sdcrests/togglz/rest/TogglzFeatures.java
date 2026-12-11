@@ -33,7 +33,12 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.togglz.types.FeatureDto;
 import org.openecomp.sdcrests.togglz.types.FeatureSetDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/togglz", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/togglz")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -41,22 +46,28 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface TogglzFeatures {
 
+    @GetMapping
     @GET
     @Operation(description = "Get TOGGLZ Features", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = FeatureSetDto.class)))))
     Response getFeatures();
 
+    @PutMapping("/state/{state}")
     @PUT
     @Path("/state/{state}")
     @Operation(description = "Update feature toggle state for all features")
-    Response setAllFeatures(@PathParam("state") boolean state);
+    Response setAllFeatures(@PathParam("state") @PathVariable("state") boolean state);
 
+    @PutMapping("/{featureName}/state/{state}")
     @PUT
     @Path("/{featureName}/state/{state}")
     @Operation(description = "Update feature toggle state")
-    Response setFeatureState(@PathParam("featureName") String featureName, @PathParam("state") boolean state);
+    Response setFeatureState(
+        @PathParam("featureName") @PathVariable("featureName") String featureName,
+        @PathParam("state") @PathVariable("state") boolean state);
 
+    @GetMapping("/{featureName}/state")
     @GET
     @Path("/{featureName}/state")
     @Operation(description = "Get feature toggle state", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = FeatureDto.class))))
-    Response getFeatureState(@PathParam("featureName") String featureName);
+    Response getFeatureState(@PathParam("featureName") @PathVariable("featureName") String featureName);
 }

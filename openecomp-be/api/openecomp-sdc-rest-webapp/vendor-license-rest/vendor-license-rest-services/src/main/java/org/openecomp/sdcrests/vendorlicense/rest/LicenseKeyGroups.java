@@ -46,7 +46,16 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.vendorlicense.types.LicenseKeyGroupEntityDto;
 import org.openecomp.sdcrests.vendorlicense.types.LicenseKeyGroupRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/license-key-groups", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/license-key-groups")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,43 +63,57 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface LicenseKeyGroups {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor license key groups", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = LicenseKeyGroupEntityDto.class)))))
-    Response listLicenseKeyGroups(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                  @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                  @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response listLicenseKeyGroups(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @HeaderParam(USER_ID_HEADER_PARAM) @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create vendor license key group")
-    Response createLicenseKeyGroup(@Valid LicenseKeyGroupRequestDto request,
-                                   @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                   @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                   @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response createLicenseKeyGroup(
+        @RequestBody(required = false) @Valid LicenseKeyGroupRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{licenseKeyGroupId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{licenseKeyGroupId}")
     @Operation(description = "Update vendor license key group")
-    Response updateLicenseKeyGroup(@Valid LicenseKeyGroupRequestDto request,
-                                   @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                   @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                   @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                                   @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updateLicenseKeyGroup(
+        @RequestBody(required = false) @Valid LicenseKeyGroupRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId") String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{licenseKeyGroupId}")
     @GET
     @Path("/{licenseKeyGroupId}")
     @Operation(description = "Get vendor license key group", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = LicenseKeyGroupEntityDto.class))))
-    Response getLicenseKeyGroup(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                                @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getLicenseKeyGroup(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId") String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{licenseKeyGroupId}")
     @DELETE
     @Path("/{licenseKeyGroupId}")
     @Operation(description = "Delete vendor license key group")
-    Response deleteLicenseKeyGroup(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                   @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                   @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                                   @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response deleteLicenseKeyGroup(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId") String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

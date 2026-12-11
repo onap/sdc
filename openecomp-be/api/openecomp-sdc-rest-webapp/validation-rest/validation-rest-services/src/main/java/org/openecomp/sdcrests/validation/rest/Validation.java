@@ -15,19 +15,26 @@
  */
 package org.openecomp.sdcrests.validation.rest;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.tags.Tags;
-import java.io.InputStream;
+import javax.servlet.http.Part;
 import javax.ws.rs.Consumes;
+import javax.ws.rs.FormParam;
 import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 
+@RequestMapping(path = "/v1.0/validation", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/validation")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -35,8 +42,12 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface Validation {
 
+    @PostMapping(path = "/{type}/validate", consumes = MediaType.MULTIPART_FORM_DATA)
     @POST
     @Path("{type}/validate")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    Response validateFile(@PathParam("type") String type, @Multipart("validate") InputStream fileToValidate);
+    Response validateFile(
+        @PathParam("type") @PathVariable("type") String type,
+        @Parameter(required = true, schema = @Schema(type = "string", format = "binary"))
+        @FormParam("validate") @RequestPart("validate") Part fileToValidate);
 }

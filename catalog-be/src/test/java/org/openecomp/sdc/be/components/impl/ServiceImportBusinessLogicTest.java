@@ -2164,6 +2164,20 @@ class ServiceImportBusinessLogicTest extends ServiceImportBussinessLogicBaseTest
     }
 
     @Test
+    void updateExistingResourceByImportReportsGeneralErrorWhenOverrideFails() {
+        Resource newResource = createNewResource();
+        Resource oldResource = createOldResource();
+        when(serviceImportParseLogic.prepareResourceForUpdate(any(Resource.class), any(Resource.class),
+            any(User.class), anyBoolean(), anyBoolean())).thenReturn(oldResource);
+        when(toscaOperationFacade.overrideComponent(any(Resource.class), any(Resource.class)))
+            .thenReturn(Either.right(StorageOperationStatus.GENERAL_ERROR));
+
+        ComponentException error = Assertions.assertThrows(ComponentException.class,
+            () -> sIBL.updateExistingResourceByImport(newResource, oldResource, user, true, false, true));
+        assertEquals(ActionStatus.GENERAL_ERROR, error.getActionStatus());
+    }
+
+    @Test
     void testCreateNewResourceToOldResource() {
         Resource newResource = createNewResource();
         Resource oldResource = createOldResource();

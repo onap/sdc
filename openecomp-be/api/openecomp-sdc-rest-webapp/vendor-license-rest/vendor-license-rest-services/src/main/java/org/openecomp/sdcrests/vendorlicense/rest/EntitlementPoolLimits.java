@@ -46,7 +46,16 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.vendorlicense.types.LimitEntityDto;
 import org.openecomp.sdcrests.vendorlicense.types.LimitRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/entitlement-pools/{entitlementPoolId}/limits", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/entitlement-pools/{entitlementPoolId}/limits")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,46 +63,67 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface EntitlementPoolLimits {
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create vendor entitlement pool limits")
-    Response createLimit(@Valid LimitRequestDto request, @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") String entitlementPoolId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response createLimit(
+        @RequestBody(required = false) @Valid LimitRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") @PathVariable("entitlementPoolId")
+        String entitlementPoolId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor entitlement pool limits", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = LimitRequestDto.class)))))
-    Response listLimits(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                        @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") String entitlementPoolId,
-                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response listLimits(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") @PathVariable("entitlementPoolId")
+        String entitlementPoolId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{limitId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{limitId}")
     @Operation(description = "Update vendor entitlement pool limit")
-    Response updateLimit(@Valid LimitRequestDto request, @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") String entitlementPoolId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @PathParam("limitId") String limitId,
-                         @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updateLimit(
+        @RequestBody(required = false) @Valid LimitRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") @PathVariable("entitlementPoolId")
+        String entitlementPoolId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @HeaderParam(USER_ID_HEADER_PARAM) @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{limitId}")
     @GET
     @Path("/{limitId}")
     @Operation(description = "Get vendor entitlement pool limit", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = LimitEntityDto.class))))
-    Response getLimit(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                      @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                      @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") String entitlementPoolId,
-                      @Parameter(description = "Vendor license model Entitlement Pool Limit Id") @PathParam("limitId") String limitId,
-                      @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getLimit(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model Entitlement Pool Id") @PathParam("entitlementPoolId") @PathVariable("entitlementPoolId")
+        String entitlementPoolId,
+        @Parameter(description = "Vendor license model Entitlement Pool Limit Id") @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{limitId}")
     @DELETE
     @Path("/{limitId}")
     @Operation(description = "Delete vendor entitlement pool limit")
-    Response deleteLimit(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model Entitlement pool Id") @PathParam("entitlementPoolId") String entitlementPoolId,
-                         @PathParam("limitId") String limitId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response deleteLimit(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model Entitlement pool Id") @PathParam("entitlementPoolId") @PathVariable("entitlementPoolId")
+        String entitlementPoolId,
+        @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

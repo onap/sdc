@@ -17,17 +17,19 @@
 package org.openecomp.sdcrests.validation.rest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.tags.Tags;
 import java.io.InputStream;
 import javax.ws.rs.Consumes;
+import javax.ws.rs.FormParam;
 import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.springframework.validation.annotation.Validated;
 
 @Path("/v1.0/validation")
@@ -41,5 +43,8 @@ public interface ValidationForSwaggerUsage {
     @Path("{type}/validate")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Operation(description = "Validate a package")
-    Response validateFile(@PathParam("type") String type, @Multipart("validate") InputStream fileToValidate);
+    Response validateFile(
+        @PathParam("type") String type,
+        @Parameter(required = true, schema = @Schema(type = "string", format = "binary"))
+        @FormParam("validate") InputStream fileToValidate);
 }

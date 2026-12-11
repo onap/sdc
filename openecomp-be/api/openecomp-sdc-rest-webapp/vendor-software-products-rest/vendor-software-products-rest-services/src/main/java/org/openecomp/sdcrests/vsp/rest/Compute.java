@@ -48,7 +48,16 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.ComputeDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.QuestionnaireResponseDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.validation.IsValidJson;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId" + "}/compute-flavors", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId" + "}/compute-flavors")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -56,65 +65,100 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface Compute extends VspEntities {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "Get list of vendor software product component compute-flavors", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ComputeDto.class)))))
-    Response list(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                  @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                  @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                  @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response list(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{computeFlavorId}")
     @GET
     @Path("/{computeFlavorId}")
     @Operation(description = "Get vendor software product component compute-flavor", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ComputeDetailsDto.class)))))
-    Response get(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                 @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                 @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                 @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") String computeId,
-                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response get(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") @PathVariable("computeFlavorId")
+        String computeId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create a vendor software product component compute-flavor")
-    Response create(@Valid ComputeDetailsDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response create(
+        @RequestBody(required = false) @Valid ComputeDetailsDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{computeFlavorId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{computeFlavorId}")
     @Operation(description = "Update vendor software product component compute-flavor")
-    Response update(@Valid ComputeDetailsDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") String computeFlavorId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response update(
+        @RequestBody(required = false) @Valid ComputeDetailsDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") @PathVariable("computeFlavorId")
+        String computeFlavorId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{computeFlavorId}/questionnaire", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{computeFlavorId}/questionnaire")
     @Operation(description = "Update vendor software product component compute-flavor questionnaire")
-    Response updateQuestionnaire(@NotNull @IsValidJson String questionnaireData,
-                                 @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                                 @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                                 @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                                 @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") String computeFlavorId,
-                                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updateQuestionnaire(
+        @RequestBody(required = false) @NotNull @IsValidJson String questionnaireData,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") @PathVariable("computeFlavorId")
+        String computeFlavorId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{computeFlavorId}")
     @DELETE
     @Path("/{computeFlavorId}")
     @Operation(description = "Delete vendor software product component compute-flavor")
-    Response delete(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") String computeFlavorId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response delete(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") @PathVariable("computeFlavorId")
+        String computeFlavorId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{computeFlavorId}/questionnaire")
     @GET
     @Path("/{computeFlavorId}/questionnaire")
     @Operation(description = "Get vendor software product component compute-flavor questionnaire", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = QuestionnaireResponseDto.class))))
-    Response getQuestionnaire(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                              @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                              @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                              @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") String computeId,
-                              @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getQuestionnaire(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product compute-flavor Id") @PathParam("computeFlavorId") @PathVariable("computeFlavorId")
+        String computeId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }
