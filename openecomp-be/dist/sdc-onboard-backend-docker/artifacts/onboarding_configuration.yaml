@@ -14,6 +14,3 @@ cassandraConfig:
     ssl: false
     truststorePath : /config/.truststore
     truststorePassword : Aa123456
-
-multitenancy:
-    enabled: false

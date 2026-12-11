@@ -103,10 +103,10 @@ import java.util.List;
 import java.util.Map;
 import javax.inject.Named;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.core.utilities.file.FileUtils;
 import org.openecomp.core.utilities.json.JsonUtil;
 import org.openecomp.sdc.action.ActionConstants;
@@ -516,7 +516,7 @@ public class ActionsImpl implements Actions {
 
     @Override
     public Response uploadArtifact(String actionInvariantUUID, String artifactName, String artifactLabel, String artifactCategory,
-                                   String artifactDescription, String artifactProtection, String checksum, Attachment artifactToUpload,
+                                   String artifactDescription, String artifactProtection, String checksum, Part artifactToUpload,
                                    HttpServletRequest servletRequest) {
         Response response = null;
         try {
@@ -542,7 +542,7 @@ public class ActionsImpl implements Actions {
     }
 
     private Response uploadArtifactInternal(String actionInvariantUUID, String artifactName, String artifactLabel, String artifactCategory,
-                                            String artifactDescription, String artifactProtection, String checksum, Attachment artifactToUpload,
+                                            String artifactDescription, String artifactProtection, String checksum, Part artifactToUpload,
                                             HttpServletRequest servletRequest) {
         byte[] payload = null;
         Map<String, String> errorMap = validateRequestHeaders(servletRequest);
@@ -563,7 +563,7 @@ public class ActionsImpl implements Actions {
         if (artifactToUpload == null) {
             throw new ActionException(ACTION_REQUEST_INVALID_GENERIC_CODE, ACTION_REQUEST_MISSING_MANDATORY_PARAM + ARTIFACT_FILE);
         }
-        try (InputStream artifactInputStream = artifactToUpload.getDataHandler().getInputStream()) {
+        try (InputStream artifactInputStream = artifactToUpload.getInputStream()) {
             payload = FileUtils.toByteArray(artifactInputStream);
         } catch (IOException exception) {
             LOGGER.error(ACTION_ARTIFACT_READ_FILE_ERROR, exception);
@@ -682,7 +682,7 @@ public class ActionsImpl implements Actions {
     @Override
     public Response updateArtifact(String actionInvariantUUID, String artifactUUID, String artifactName, String artifactLabel,
                                    String artifactCategory, String artifactDescription, String artifactProtection, String checksum,
-                                   Attachment artifactToUpdate, HttpServletRequest servletRequest) {
+                                   Part artifactToUpdate, HttpServletRequest servletRequest) {
         Response response = null;
         LOGGER.debug(
             " entering updateArtifact with actionInvariantUuId= " + actionInvariantUUID + " and artifactUUID= " + artifactUUID + " and artifactName= "
@@ -713,7 +713,7 @@ public class ActionsImpl implements Actions {
 
     private Response updateArtifactInternal(String actionInvariantUUID, String artifactUUID, String artifactName, String artifactLabel,
                                             String artifactCategory, String artifactDescription, String artifactProtection, String checksum,
-                                            Attachment artifactToUpdate, HttpServletRequest servletRequest) {
+                                            Part artifactToUpdate, HttpServletRequest servletRequest) {
         byte[] payload = null;
         Map<String, String> errorMap = validateRequestHeaders(servletRequest);
         //Content-Type Header Validation
@@ -722,7 +722,7 @@ public class ActionsImpl implements Actions {
             errorMap.put(ACTION_REQUEST_INVALID_GENERIC_CODE, ACTION_REQUEST_CONTENT_TYPE_INVALID);
         }
         if (artifactToUpdate != null) {
-            try (InputStream artifactInputStream = artifactToUpdate.getDataHandler().getInputStream()) {
+            try (InputStream artifactInputStream = artifactToUpdate.getInputStream()) {
                 payload = FileUtils.toByteArray(artifactInputStream);
             } catch (IOException exception) {
                 LOGGER.error(ACTION_ARTIFACT_READ_FILE_ERROR, exception);

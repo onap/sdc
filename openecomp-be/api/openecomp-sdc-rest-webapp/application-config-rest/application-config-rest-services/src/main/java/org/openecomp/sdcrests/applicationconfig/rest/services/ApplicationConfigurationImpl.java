@@ -21,9 +21,12 @@
  */
 package org.openecomp.sdcrests.applicationconfig.rest.services;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.Collection;
 import javax.inject.Named;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
 import org.openecomp.core.utilities.applicationconfig.dao.type.ApplicationConfigEntity;
 import org.openecomp.core.utilities.applicationconfig.type.ConfigurationData;
@@ -55,10 +58,14 @@ public class ApplicationConfigurationImpl implements ApplicationConfiguration {
     }
 
     @Override
-    public Response insertToTable(String namespace, String key, InputStream fileContainingSchema) {
-        String value = new String(FileUtils.toByteArray(fileContainingSchema));
-        applicationConfigManager.insertIntoTable(namespace, key, value);
-        return Response.ok().build();
+    public Response insertToTable(String namespace, String key, Part fileContainingSchema) {
+        try (InputStream input = fileContainingSchema.getInputStream()) {
+            String value = new String(FileUtils.toByteArray(input));
+            applicationConfigManager.insertIntoTable(namespace, key, value);
+            return Response.ok().build();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Override
