@@ -32,9 +32,11 @@ import io.micrometer.core.instrument.binder.system.ProcessorMetrics;
 import io.micrometer.core.instrument.binder.system.UptimeMetrics;
 import io.micrometer.prometheus.PrometheusMeterRegistry;
 import io.prometheus.client.exporter.common.TextFormat;
+import javax.servlet.http.HttpServletResponse;
 import org.openecomp.sdcrests.metrics.api.PrometheusMetricsController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController("prometheusMetricsController")
@@ -62,7 +64,10 @@ public class PrometheusMetricControllerImpl implements PrometheusMetricsControll
     }
 
     @Override
-    public String prometheusMetrics(final String acceptHeader) {
+    public String prometheusMetrics(final String acceptHeader, final HttpServletResponse response) {
+        if (MediaType.parseMediaTypes(acceptHeader).stream().allMatch(MediaType::isWildcardType)) {
+            response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        }
         return prometheusMeterRegistry.scrape(TextFormat.chooseContentType(acceptHeader));
     }
 

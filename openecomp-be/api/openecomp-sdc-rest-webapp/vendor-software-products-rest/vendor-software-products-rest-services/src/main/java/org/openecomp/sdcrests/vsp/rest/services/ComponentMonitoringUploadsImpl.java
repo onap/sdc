@@ -21,8 +21,8 @@ package org.openecomp.sdcrests.vsp.rest.services;
 
 import java.io.InputStream;
 import javax.inject.Named;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.core.enrichment.types.MonitoringUploadType;
 import org.openecomp.core.validation.errors.ErrorMessagesFormatBuilder;
 import org.openecomp.sdc.common.errors.Messages;
@@ -62,13 +62,13 @@ public class ComponentMonitoringUploadsImpl implements ComponentMonitoringUpload
     }
 
     @Override
-    public Response upload(Attachment attachment, String vspId, String versionId, String componentId, String type, String user) throws Exception {
+    public Response upload(Part attachment, String vspId, String versionId, String componentId, String type, String user) throws Exception {
         Version version = new Version(versionId);
         componentManager.validateComponentExistence(vspId, version, componentId);
         MonitoringUploadType monitoringUploadType = getMonitoringUploadType(vspId, componentId, type);
-        monitoringUploadsManager
-            .upload(attachment.getObject(InputStream.class), attachment.getContentDisposition().getParameter("filename"), vspId, version, componentId,
-                monitoringUploadType);
+        try (InputStream input = attachment.getInputStream()) {
+            monitoringUploadsManager.upload(input, attachment.getSubmittedFileName(), vspId, version, componentId, monitoringUploadType);
+        }
         return Response.ok().build();
     }
 

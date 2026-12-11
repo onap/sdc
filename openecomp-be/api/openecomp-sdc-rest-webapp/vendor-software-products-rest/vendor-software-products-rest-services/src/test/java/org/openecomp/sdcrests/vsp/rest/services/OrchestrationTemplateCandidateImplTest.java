@@ -36,21 +36,17 @@ import static org.openecomp.sdcrests.vsp.rest.exception.OrchestrationTemplateCan
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import javax.activation.DataHandler;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
-import org.apache.cxf.jaxrs.ext.multipart.ContentDisposition;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,6 +82,7 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.FileDataStructureDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.OrchestrationTemplateActionResponseDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.UploadFileResponseDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.VspUploadStatusDto;
+import org.springframework.mock.web.MockPart;
 
 class OrchestrationTemplateCandidateImplTest {
 
@@ -107,7 +104,7 @@ class OrchestrationTemplateCandidateImplTest {
     @Mock
     private StorageFactory storageFactory;
     @Mock
-    private Attachment fileToUpload;
+    private Part fileToUpload;
     @Mock
     private ArtifactStorageManager artifactStorageManager;
     @InjectMocks
@@ -218,8 +215,8 @@ class OrchestrationTemplateCandidateImplTest {
 
         when(artifactStorageManager.getStorageConfiguration()).thenReturn(minIoConfig);
         final MinIoArtifactInfo artifactInfo = new MinIoArtifactInfo(vspId, versionId);
-        final Attachment attachmentMock = mockAttachment("filename.csar", this.getClass().getResource("/files/sample-not-signed.csar"));
-        final byte[] attachmentBytes = attachmentMock.getObject(byte[].class);
+        final Part attachmentMock = mockAttachment("filename.csar", this.getClass().getResource("/files/sample-not-signed.csar"));
+        final byte[] attachmentBytes = attachmentMock.getInputStream().readAllBytes();
         artifactInfo.setBytes(attachmentBytes);
         final ArgumentCaptor<Path> reduceTempDirectoryArg = ArgumentCaptor.forClass(Path.class);
         when(packageSizeReducer.reduce(reduceTempDirectoryArg.capture())).thenReturn(attachmentBytes);
@@ -268,26 +265,9 @@ class OrchestrationTemplateCandidateImplTest {
         assertTrue(((UploadFileResponseDto) response.getEntity()).getErrors().isEmpty());
     }
 
-    private Attachment mockAttachment(final String fileName, final URL fileToUpload) throws IOException {
-        final Attachment attachment = Mockito.mock(Attachment.class);
-        final InputStream inputStream = Mockito.mock(InputStream.class);
-        when(attachment.getContentDisposition()).thenReturn(new ContentDisposition("test"));
-        final DataHandler dataHandler = Mockito.mock(DataHandler.class);
-        when(dataHandler.getName()).thenReturn(fileName);
-        when(attachment.getDataHandler()).thenReturn(dataHandler);
-        when(dataHandler.getInputStream()).thenReturn(inputStream);
-        when(inputStream.transferTo(any(OutputStream.class))).thenReturn(0L);
-        byte[] bytes = "upload package Test".getBytes();
-        if (Objects.nonNull(fileToUpload)) {
-            try {
-                bytes = IOUtils.toByteArray(fileToUpload);
-            } catch (final IOException e) {
-                logger.error("unexpected exception", e);
-                fail("Not able to convert file to byte array");
-            }
-        }
-        when(attachment.getObject(ArgumentMatchers.any())).thenReturn(bytes);
-        return attachment;
+    private Part mockAttachment(final String fileName, final URL fileToUpload) throws IOException {
+        byte[] bytes = fileToUpload == null ? "upload package Test".getBytes() : IOUtils.toByteArray(fileToUpload);
+        return new MockPart("upload", fileName, bytes);
     }
 
     @Test
@@ -389,7 +369,7 @@ class OrchestrationTemplateCandidateImplTest {
         when(orchestrationTemplateCandidateUploadManager.findLatestStatus(candidateId, versionId, user)).thenReturn(Optional.empty());
         when(orchestrationTemplateCandidateUploadManager.putUploadInProgress(candidateId, versionId, user)).thenReturn(vspUploadStatusDto);
         final RuntimeException forcedException = new RuntimeException();
-        when(fileToUpload.getDataHandler()).thenThrow(forcedException);
+        when(fileToUpload.getSubmittedFileName()).thenThrow(forcedException);
         //when
         final RuntimeException actualException = assertThrows(RuntimeException.class,
             () -> orchestrationTemplateCandidate.upload(candidateId, versionId, fileToUpload, user));
@@ -406,8 +386,7 @@ class OrchestrationTemplateCandidateImplTest {
         vspUploadStatusDto.setStatus(VspUploadStatus.PROCESSING);
         //given
         when(orchestrationTemplateCandidateUploadManager.findLatestStatus(candidateId, versionId, user)).thenReturn(Optional.of(vspUploadStatusDto));
-        final Attachment mock = Mockito.mock(Attachment.class);
-        when(mock.getDataHandler()).thenReturn(Mockito.mock(DataHandler.class));
+        final Part mock = Mockito.mock(Part.class);
         //when
         final CoreException actualException = assertThrows(CoreException.class,
             () -> orchestrationTemplateCandidate.upload(candidateId, versionId, mock, user));
