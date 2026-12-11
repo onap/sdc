@@ -45,9 +45,19 @@ import org.openecomp.sdcrests.vendorlicense.types.VendorLicenseModelActionReques
 import org.openecomp.sdcrests.vendorlicense.types.VendorLicenseModelEntityDto;
 import org.openecomp.sdcrests.vendorlicense.types.VendorLicenseModelRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import javax.ws.rs.core.Context;
 import javax.servlet.http.HttpServletRequest;
 
+@RequestMapping(path = "/v1.0/vendor-license-models", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-license-models")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -55,50 +65,71 @@ import javax.servlet.http.HttpServletRequest;
 @Validated
 public interface VendorLicenseModels {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor license models", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ItemDto.class)))))
-    Response listLicenseModels(@Parameter(description = "Filter to return only Vendor License Models with at"
-        + " least one version at this status. Currently supported values: 'Certified' , 'Draft'") @QueryParam("versionFilter") String versionStatus,
-                               @Parameter(description = "Filter to only return Vendor License Models at this status."
-                                   + "Currently supported values: 'ACTIVE' , 'ARCHIVED'."
-                                   + "Default value = 'ACTIVE'.") @QueryParam("Status") String itemStatus,
-                               @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user , @Context HttpServletRequest req);
+    Response listLicenseModels(
+        @Parameter(description = "Filter to return only Vendor License Models with at"
+            + " least one version at this status. Currently supported values: 'Certified' , 'Draft'") @QueryParam("versionFilter")
+        @RequestParam(name = "versionFilter", required = false) String versionStatus,
+        @Parameter(description = "Filter to only return Vendor License Models at this status."
+            + "Currently supported values: 'ACTIVE' , 'ARCHIVED'."
+            + "Default value = 'ACTIVE'.") @QueryParam("Status") @RequestParam(name = "Status", required = false) String itemStatus,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user,
+        @Context HttpServletRequest req);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create vendor license model",
         responses = {@ApiResponse(responseCode = "401", description = "Missing or invalid bearer token"),
             @ApiResponse(responseCode = "403", description = "Tenant not permitted")})
-    Response createLicenseModel(@Valid VendorLicenseModelRequestDto request,
-                                @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user, @Context HttpServletRequest req);
+    Response createLicenseModel(
+        @RequestBody(required = false) @Valid VendorLicenseModelRequestDto request,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user,
+        @Context HttpServletRequest req);
 
+    @DeleteMapping("/{vlmId}")
     @DELETE
     @Path("/{vlmId}")
     @Operation(description = "Delete vendor license model")
-    Response deleteLicenseModel(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user);
+    Response deleteLicenseModel(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{vlmId}/versions/{versionId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{vlmId}/versions/{versionId}")
     @Operation(description = "Update vendor license model")
-    Response updateLicenseModel(@Valid VendorLicenseModelRequestDto request,
-                                @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                                @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                                @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user);
+    Response updateLicenseModel(
+        @RequestBody(required = false) @Valid VendorLicenseModelRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{vlmId}/versions/{versionId}")
     @GET
     @Path("/{vlmId}/versions/{versionId}")
     @Operation(description = "Get vendor license model", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = VendorLicenseModelEntityDto.class))))
-    Response getLicenseModel(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                             @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                             @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user);
+    Response getLicenseModel(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{vlmId}/versions/{versionId}/actions", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{vlmId}/versions/{versionId}/actions")
     @Operation(description = "Update vendor license model")
-    Response actOnLicenseModel(@Valid VendorLicenseModelActionRequestDto request,
-                               @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                               @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                               @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM) String user);
+    Response actOnLicenseModel(
+        @RequestBody(required = false) @Valid VendorLicenseModelActionRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(RestConstants.USER_ID_HEADER_PARAM)
+        @RequestHeader(name = RestConstants.USER_ID_HEADER_PARAM, required = false) String user);
 }

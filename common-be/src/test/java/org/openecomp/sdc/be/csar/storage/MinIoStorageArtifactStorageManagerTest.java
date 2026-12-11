@@ -41,12 +41,9 @@ import io.minio.RemoveObjectArgs;
 import io.minio.StatObjectArgs;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
-import javax.activation.DataHandler;
 import okhttp3.Headers;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,8 +99,8 @@ class MinIoStorageArtifactStorageManagerTest {
         ).thenReturn(new BucketExistsArgs());
         when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(true);
 
-        final Attachment attachment = mockAttachment();
-        final ArtifactInfo result = testSubject.upload(VSP_ID, VERSION_ID, attachment.getDataHandler().getInputStream());
+        final InputStream uploadStream = new ByteArrayInputStream(new byte[]{1});
+        final ArtifactInfo result = testSubject.upload(VSP_ID, VERSION_ID, uploadStream);
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result instanceof MinIoArtifactInfo);
         Assertions.assertEquals(VSP_ID, ((MinIoArtifactInfo) result).getBucket());
@@ -119,10 +116,10 @@ class MinIoStorageArtifactStorageManagerTest {
         ).thenReturn(new BucketExistsArgs());
         when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(false);
 
-        final Attachment attachment = mockAttachment();
+        final InputStream uploadStream = new ByteArrayInputStream(new byte[]{1});
         doThrow(new RuntimeException()).when(minioClient).makeBucket(any(MakeBucketArgs.class));
         assertThrows(ArtifactStorageException.class, () -> {
-            testSubject.upload(VSP_ID, VERSION_ID, attachment.getDataHandler().getInputStream());
+            testSubject.upload(VSP_ID, VERSION_ID, uploadStream);
         });
     }
 
@@ -210,15 +207,6 @@ class MinIoStorageArtifactStorageManagerTest {
         assertThrows(ArtifactStorageException.class, () -> {
             Assertions.assertTrue(testSubject.exists(VSP_ID));
         });
-    }
-
-    private Attachment mockAttachment() throws IOException {
-        final Attachment attachment = Mockito.mock(Attachment.class);
-        final DataHandler dataHandler = Mockito.mock(DataHandler.class);
-        final InputStream inputStream = Mockito.mock(InputStream.class);
-        when(dataHandler.getInputStream()).thenReturn(inputStream);
-        when(attachment.getDataHandler()).thenReturn(dataHandler);
-        return attachment;
     }
 
 }

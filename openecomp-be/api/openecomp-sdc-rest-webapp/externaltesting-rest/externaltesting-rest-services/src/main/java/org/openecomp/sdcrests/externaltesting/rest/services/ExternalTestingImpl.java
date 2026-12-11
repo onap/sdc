@@ -29,8 +29,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
-import org.apache.commons.io.IOUtils;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.core.externaltesting.api.ClientConfiguration;
 import org.openecomp.core.externaltesting.api.ExternalTestingManager;
 import org.openecomp.core.externaltesting.api.RemoteTestingEndpointDefinition;
@@ -48,6 +46,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @SuppressWarnings("unused")
 @Named
@@ -179,7 +178,7 @@ public class ExternalTestingImpl implements ExternalTesting {
     }
 
     @Override
-    public Response execute(String vspId, String vspVersionId, String requestId, List<Attachment> files,
+    public Response execute(String vspId, String vspVersionId, String requestId, List<MultipartFile> files,
             String testDataString) {
         try {
             List<VtpTestExecutionRequest> req = getVtpTestExecutionRequestObj(testDataString);
@@ -240,13 +239,13 @@ public class ExternalTestingImpl implements ExternalTesting {
         }
     }
 
-    private Map<String, byte[]> getFileMap(List<Attachment> files) {
+    private Map<String, byte[]> getFileMap(List<MultipartFile> files) {
         if (files != null && !files.isEmpty()) {
 
             return files.stream().collect(
-                    Collectors.toMap(attachment -> attachment.getDataHandler().getName(), attachment -> {
+                    Collectors.toMap(MultipartFile::getOriginalFilename, file -> {
                         try {
-                            return IOUtils.toByteArray(attachment.getDataHandler().getInputStream());
+                            return file.getBytes();
                         } catch (IOException e) {
                             throw new ExternalTestingException(TESTING_INTERNAL_ERROR, 500, e.getMessage(), e);
                         }

@@ -35,6 +35,7 @@ import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
+import javax.ws.rs.FormParam;
 import javax.ws.rs.GET;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.POST;
@@ -44,12 +45,22 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
-import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.ProcessEntityDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.ProcessRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 
+@RequestMapping(path = "/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId}/processes",
+    produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId}/processes")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -57,84 +68,123 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface ComponentProcesses extends VspEntities {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor software product component processes", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ProcessEntityDto.class)))))
-    Response list(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                  @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                  @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                  @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response list(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping
     @DELETE
     @Path("/")
     @Operation(description = "Delete vendor software product processes", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = List.class))))
-    Response deleteList(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response deleteList(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create a vendor software product process")
-    Response create(@Valid ProcessRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response create(
+        @RequestBody(required = false) @Valid ProcessRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{processId}")
     @GET
     @Path("/{processId}")
     @Operation(description = "Get vendor software product process", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = ProcessEntityDto.class))))
-    Response get(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                 @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                 @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                 @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response get(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{processId}")
     @DELETE
     @Path("/{processId}")
     @Operation(description = "Delete vendor software product process")
-    Response delete(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response delete(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{processId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{processId}")
     @Operation(description = "Update vendor software product process")
-    Response update(@Valid ProcessRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response update(
+        @RequestBody(required = false) @Valid ProcessRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping(path = "/{processId}/upload", produces = MediaType.APPLICATION_OCTET_STREAM)
     @GET
     @Path("/{processId}/upload")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
     @Operation(description = "Get vendor software product process uploaded file")
-    Response getUploadedFile(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                             @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                             @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                             @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                             @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getUploadedFile(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{processId}/upload")
     @DELETE
     @Path("/{processId}/upload")
     @Operation(description = "Delete vendor software product process uploaded file")
-    Response deleteUploadedFile(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                                @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                                @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                                @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                                @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response deleteUploadedFile(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(path = "/{processId}/upload", consumes = MediaType.MULTIPART_FORM_DATA)
     @POST
     @Path("/{processId}/upload")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Operation(description = "Update vendor software product process upload")
-    Response uploadFile(@Multipart("upload") Attachment attachment,
-                        @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") String versionId,
-                        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                        @Parameter(description = "Vendor software product process Id") @PathParam("processId") String processId,
-                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response uploadFile(
+        @Parameter(required = true, schema = @Schema(type = "string", format = "binary")) @FormParam("upload")
+        @RequestPart("upload") MultipartFile attachment,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor software product version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product process Id") @PathParam("processId") @PathVariable("processId") String processId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }
