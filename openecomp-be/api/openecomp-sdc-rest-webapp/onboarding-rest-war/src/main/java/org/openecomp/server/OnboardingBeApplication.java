@@ -22,6 +22,7 @@ package org.openecomp.server;
 
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
 import org.openecomp.server.configuration.OnboardingApplicationConfig;
+import org.openecomp.server.configuration.OnboardingMvcConfiguration;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -41,7 +42,7 @@ import org.springframework.context.annotation.Import;
 // Only the web server is auto-configured: @EnableAutoConfiguration would also find Jackson, bean validation and more
 // on this classpath and add beans of its own to onboarding-be's context.
 @ImportAutoConfiguration(ServletWebServerFactoryAutoConfiguration.class)
-@Import(OnboardingApplicationConfig.class)
+@Import({OnboardingApplicationConfig.class, OnboardingMvcConfiguration.class})
 public class OnboardingBeApplication {
 
     public static void main(String[] args) {

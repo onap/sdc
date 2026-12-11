@@ -3,51 +3,70 @@ actionManager : onboardingApplicationConfig#actionManager -> org.openecomp.sdc.a
 actions : org.openecomp.sdcrests.action.rest.services.ActionsImpl scope=prototype
 applicationConfigManager : onboardingApplicationConfig#applicationConfigManager -> org.openecomp.sdc.applicationconfig.impl.ApplicationConfigManagerImpl destroy-method=(inferred)
 applicationConfiguration : org.openecomp.sdcrests.applicationconfig.rest.services.ApplicationConfigurationImpl scope=prototype
+beanNameHandlerMapping : onboardingMvcConfiguration#beanNameHandlerMapping -> org.springframework.web.servlet.handler.BeanNameUrlHandlerMapping destroy-method=(inferred)
 componentDependencies : org.openecomp.sdcrests.vsp.rest.services.ComponentDependenciesImpl scope=prototype
 componentMonitoringUploads : org.openecomp.sdcrests.vsp.rest.services.ComponentMonitoringUploadsImpl scope=prototype
 componentProcesses : org.openecomp.sdcrests.vsp.rest.services.ComponentProcessesImpl scope=prototype
 components : org.openecomp.sdcrests.vsp.rest.services.ComponentsImpl scope=prototype
 computes : org.openecomp.sdcrests.vsp.rest.services.ComputeImpl scope=prototype
 conflicts : org.openecomp.sdcrests.conflict.rest.services.ConflictsImpl scope=prototype
-cxf : org.apache.cxf.bus.spring.SpringBus destroy-method=shutdown
-  constructor-arg = true
+defaultServletHandlerMapping : onboardingMvcConfiguration#defaultServletHandlerMapping -> org.springframework.web.servlet.HandlerMapping destroy-method=(inferred)
 deploymentFlavors : org.openecomp.sdcrests.vsp.rest.services.DeploymentFlavorsImpl scope=prototype
 entitlementPoolLimits : org.openecomp.sdcrests.vendorlicense.rest.services.EntitlementPoolLimitsImpl scope=prototype
 entitlementPools : org.openecomp.sdcrests.vendorlicense.rest.services.EntitlementPoolsImpl scope=prototype
 externalTestingManager : onboardingApplicationConfig#externalTestingManager -> org.openecomp.core.externaltesting.impl.ExternalTestingManagerImpl destroy-method=(inferred)
 externaltesting : org.openecomp.sdcrests.externaltesting.rest.services.ExternalTestingImpl scope=prototype
 featureGroups : org.openecomp.sdcrests.vendorlicense.rest.services.FeatureGroupsImpl scope=prototype
+flashMapManager : onboardingMvcConfiguration#flashMapManager -> org.springframework.web.servlet.FlashMapManager destroy-method=(inferred)
+handlerExceptionResolver : onboardingMvcConfiguration#handlerExceptionResolver -> org.springframework.web.servlet.HandlerExceptionResolver destroy-method=(inferred)
+handlerFunctionAdapter : onboardingMvcConfiguration#handlerFunctionAdapter -> org.springframework.web.servlet.function.support.HandlerFunctionAdapter destroy-method=(inferred)
 healthCheck : onboardingApplicationConfig#healthCheck -> org.openecomp.sdcrests.health.rest.services.HealthCheckImpl destroy-method=(inferred)
+httpRequestHandlerAdapter : onboardingMvcConfiguration#httpRequestHandlerAdapter -> org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter destroy-method=(inferred)
 images : org.openecomp.sdcrests.vsp.rest.services.ImagesImpl scope=prototype
 itemPermissions : onboardingApplicationConfig#itemPermissions -> org.openecomp.sdcrests.itempermissions.rest.services.ItemPermissionsImpl destroy-method=(inferred)
 items : onboardingApplicationConfig#items -> org.openecomp.sdcrests.item.rest.services.ItemsImpl destroy-method=(inferred)
 jacksonObjectMapper : onboardingApplicationConfig#jacksonObjectMapper -> com.fasterxml.jackson.databind.ObjectMapper destroy-method=(inferred)
-jsonProvider : onboardingApplicationConfig#jsonProvider -> com.fasterxml.jackson.jaxrs.json.JacksonJsonProvider destroy-method=(inferred)
 licenseAgreements : org.openecomp.sdcrests.vendorlicense.rest.services.LicenseAgreementsImpl scope=prototype
 licenseKeyGroupLimits : org.openecomp.sdcrests.vendorlicense.rest.services.LicenseKeyGroupLimitsImpl scope=prototype
 licenseKeyGroups : org.openecomp.sdcrests.vendorlicense.rest.services.LicenseKeyGroupsImpl scope=prototype
+localeResolver : onboardingMvcConfiguration#localeResolver -> org.springframework.web.servlet.LocaleResolver destroy-method=(inferred)
 methodValidationPostProcessor : org.openecomp.server.configuration.OnboardingApplicationConfig#methodValidationPostProcessor -> org.springframework.validation.beanvalidation.MethodValidationPostProcessor destroy-method=(inferred)
 micrometerSpringConfig : org.openecomp.sdcrests.config.MicrometerSpringConfig
+multipartResolver : onboardingMvcConfiguration#multipartResolver -> org.springframework.web.multipart.support.StandardServletMultipartResolver destroy-method=(inferred)
+mvcContentNegotiationManager : onboardingMvcConfiguration#mvcContentNegotiationManager -> org.springframework.web.accept.ContentNegotiationManager destroy-method=(inferred)
+mvcConversionService : onboardingMvcConfiguration#mvcConversionService -> org.springframework.format.support.FormattingConversionService destroy-method=(inferred)
+mvcHandlerMappingIntrospector : onboardingMvcConfiguration#mvcHandlerMappingIntrospector -> org.springframework.web.servlet.handler.HandlerMappingIntrospector lazy destroy-method=(inferred)
+mvcPathMatcher : onboardingMvcConfiguration#mvcPathMatcher -> org.springframework.util.PathMatcher destroy-method=(inferred)
+mvcPatternParser : onboardingMvcConfiguration#mvcPatternParser -> org.springframework.web.util.pattern.PathPatternParser destroy-method=(inferred)
+mvcResourceUrlProvider : onboardingMvcConfiguration#mvcResourceUrlProvider -> org.springframework.web.servlet.resource.ResourceUrlProvider destroy-method=(inferred)
+mvcUriComponentsContributor : onboardingMvcConfiguration#mvcUriComponentsContributor -> org.springframework.web.method.support.CompositeUriComponentsContributor destroy-method=(inferred)
+mvcUrlPathHelper : onboardingMvcConfiguration#mvcUrlPathHelper -> org.springframework.web.util.UrlPathHelper destroy-method=(inferred)
+mvcValidator : onboardingMvcConfiguration#mvcValidator -> org.springframework.validation.Validator destroy-method=(inferred)
+mvcViewResolver : onboardingMvcConfiguration#mvcViewResolver -> org.springframework.web.servlet.ViewResolver destroy-method=(inferred)
 networks : org.openecomp.sdcrests.vsp.rest.services.NetworksImpl scope=prototype
 nics : org.openecomp.sdcrests.vsp.rest.services.NicsImpl scope=prototype
 notifications : onboardingApplicationConfig#notifications -> org.openecomp.sdcrests.notifications.rest.services.impl.NotificationsImpl destroy-method=(inferred)
 onboardingApplicationConfig : org.openecomp.server.configuration.OnboardingApplicationConfig
+onboardingMvcConfiguration : org.openecomp.server.configuration.OnboardingMvcConfiguration
 orchestrationTemplateCandidate : org.openecomp.sdcrests.vsp.rest.services.OrchestrationTemplateCandidateImpl scope=prototype
 orchestrationTemplateCandidateUploadManagerImpl : org.openecomp.sdcrests.vsp.rest.services.OrchestrationTemplateCandidateUploadManagerImpl
-org.apache.cxf.bus.spring.BusExtensionPostProcessor : org.apache.cxf.bus.spring.BusExtensionPostProcessor
-org.apache.cxf.bus.spring.BusWiringBeanFactoryPostProcessor : org.apache.cxf.bus.spring.BusWiringBeanFactoryPostProcessor
-org.apache.cxf.bus.spring.Jsr250BeanPostProcessor : org.apache.cxf.bus.spring.Jsr250BeanPostProcessor
+org.openecomp.server.http.OnboardingExceptionHandler : org.openecomp.server.http.OnboardingExceptionHandler
+org.openecomp.server.http.OnboardingMultipartBodyAdvice : org.openecomp.server.http.OnboardingMultipartBodyAdvice
 org.springframework.context.annotation.internalAutowiredAnnotationProcessor : org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor
 org.springframework.context.annotation.internalCommonAnnotationProcessor : org.springframework.context.annotation.CommonAnnotationBeanPostProcessor
 org.springframework.context.annotation.internalConfigurationAnnotationProcessor : org.springframework.context.annotation.ConfigurationClassPostProcessor
 org.springframework.context.event.internalEventListenerFactory : org.springframework.context.event.DefaultEventListenerFactory
 org.springframework.context.event.internalEventListenerProcessor : org.springframework.context.event.EventListenerMethodProcessor
-outEmptyResponseInterceptor : onboardingApplicationConfig#outEmptyResponseInterceptor -> org.openecomp.server.interceptors.EmptyOutputOutInterceptor destroy-method=(inferred)
 packageUploadManagerController : org.openecomp.sdcrests.vsp.rest.controllers.OrchestrationTemplateCandidateUploadManagerControllerImpl
 processes : org.openecomp.sdcrests.vsp.rest.services.ProcessesImpl scope=prototype
 prometheusMetricsController : org.openecomp.sdcrests.metrics.impl.PrometheusMetricControllerImpl
 prometheusRegistry : micrometerSpringConfig#prometheusRegistry -> io.micrometer.prometheus.PrometheusMeterRegistry destroy-method=(inferred)
-restContainer : onboardingApplicationConfig#restContainer -> org.apache.cxf.endpoint.Server destroy-method=destroy
+requestMappingHandlerAdapter : onboardingMvcConfiguration#requestMappingHandlerAdapter -> org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter destroy-method=(inferred)
+requestMappingHandlerMapping : onboardingMvcConfiguration#requestMappingHandlerMapping -> org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping destroy-method=(inferred)
+resourceHandlerMapping : onboardingMvcConfiguration#resourceHandlerMapping -> org.springframework.web.servlet.HandlerMapping destroy-method=(inferred)
+routerFunctionMapping : onboardingMvcConfiguration#routerFunctionMapping -> org.springframework.web.servlet.function.support.RouterFunctionMapping destroy-method=(inferred)
+simpleControllerHandlerAdapter : onboardingMvcConfiguration#simpleControllerHandlerAdapter -> org.springframework.web.servlet.mvc.SimpleControllerHandlerAdapter destroy-method=(inferred)
+themeResolver : onboardingMvcConfiguration#themeResolver -> org.springframework.web.servlet.ThemeResolver destroy-method=(inferred)
 togglz : onboardingApplicationConfig#togglz -> org.openecomp.sdcrests.togglz.rest.services.TogglzFeaturesImpl destroy-method=(inferred)
 uniqueTypes : onboardingApplicationConfig#uniqueTypes -> org.openecomp.sdcrests.uniquevalue.rest.services.UniqueTypesImpl destroy-method=(inferred)
 uploadValidationManager : onboardingApplicationConfig#uploadValidationManager -> org.openecomp.sdc.validation.impl.UploadValidationManagerImpl destroy-method=(inferred)
@@ -56,5 +75,7 @@ validator : onboardingApplicationConfig#validator -> org.springframework.validat
 vendorLicenseModels : org.openecomp.sdcrests.vendorlicense.rest.services.VendorLicenseModelsImpl scope=prototype
 vendorSoftwareProducts : org.openecomp.sdcrests.vsp.rest.services.VendorSoftwareProductsImpl scope=prototype
 versions : org.openecomp.sdcrests.item.rest.services.VersionsImpl scope=prototype
+viewControllerHandlerMapping : onboardingMvcConfiguration#viewControllerHandlerMapping -> org.springframework.web.servlet.HandlerMapping destroy-method=(inferred)
+viewNameTranslator : onboardingMvcConfiguration#viewNameTranslator -> org.springframework.web.servlet.RequestToViewNameTranslator destroy-method=(inferred)
 vnfPackageRepository : org.openecomp.sdcrests.vsp.rest.services.VnfPackageRepositoryImpl scope=prototype
 vsp-upload-status-record-dao-impl : org.openecomp.sdc.vendorsoftwareproduct.dao.impl.VspUploadStatusRecordDaoIml

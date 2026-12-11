@@ -48,7 +48,16 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.ImageRequestDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.QuestionnaireResponseDto;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.validation.IsValidJson;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId}/images", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-software-products/{vspId}/versions/{versionId}/components/{componentId}/images")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -56,31 +65,44 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface Images extends VspEntities {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor software product component images", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ImageDto.class)))))
-    Response list(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                  @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                  @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                  @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response list(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create a vendor software product component image")
-    Response create(@Valid ImageRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response create(
+        @RequestBody(required = false) @Valid ImageRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/schema")
     @GET
     @Path("/schema")
         //@Operation(description = "Get schema for vendor software product component Image" ,
 
         // response = QuestionnaireResponseDto.class)
-    Response getImageSchema(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                            @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                            @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                            @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getImageSchema(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
     /*@GET
     @Path("/{imageId}")
@@ -97,49 +119,70 @@ public interface Images extends VspEntities {
                      String version,
                  @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
                      String user);*/
+    @GetMapping("/{imageId}")
     @GET
     @Path("/{imageId}")
     @Operation(description = "Get vendor software product component Image", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = ImageDto.class))))
-    Response get(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                 @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                 @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                 @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") String imageId,
-                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response get(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") @PathVariable("imageId") String imageId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{imageId}")
     @DELETE
     @Path("/{imageId}")
     @Operation(description = "Delete vendor software product Image")
-    Response delete(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") String imageId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response delete(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") @PathVariable("imageId") String imageId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{imageId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{imageId}")
     @Operation(description = "Update vendor software product Image")
-    Response update(@Valid ImageRequestDto request, @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                    @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                    @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                    @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") String imageId,
-                    @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response update(
+        @RequestBody(required = false) @Valid ImageRequestDto request,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product Image Id") @PathParam("imageId") @PathVariable("imageId") String imageId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{imageId}/questionnaire", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{imageId}/questionnaire")
     @Operation(description = "Update vendor software product component image questionnaire")
-    Response updateQuestionnaire(@NotNull @IsValidJson String questionnaireData,
-                                 @Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                                 @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                                 @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                                 @Parameter(description = "Vendor software product image Id") @PathParam("imageId") String imageId,
-                                 @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updateQuestionnaire(
+        @RequestBody(required = false) @NotNull @IsValidJson String questionnaireData,
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product image Id") @PathParam("imageId") @PathVariable("imageId") String imageId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{imageId}/questionnaire")
     @GET
     @Path("/{imageId}/questionnaire")
     @Operation(description = "Get vendor software product component image questionnaire", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = QuestionnaireResponseDto.class))))
-    Response getQuestionnaire(@Parameter(description = "Vendor software product Id") @PathParam("vspId") String vspId,
-                              @Parameter(description = "Version Id") @PathParam("versionId") String versionId,
-                              @Parameter(description = "Vendor software product component Id") @PathParam("componentId") String componentId,
-                              @Parameter(description = "Vendor software product image Id") @PathParam("imageId") String imageId,
-                              @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getQuestionnaire(
+        @Parameter(description = "Vendor software product Id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor software product component Id") @PathParam("componentId") @PathVariable("componentId")
+        String componentId,
+        @Parameter(description = "Vendor software product image Id") @PathParam("imageId") @PathVariable("imageId") String imageId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

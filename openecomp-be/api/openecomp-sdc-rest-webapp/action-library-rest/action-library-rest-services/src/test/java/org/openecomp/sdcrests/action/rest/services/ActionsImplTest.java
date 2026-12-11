@@ -32,12 +32,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import javax.activation.DataHandler;
-import javax.activation.DataSource;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.attachment.AttachmentDataSource;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -267,10 +264,8 @@ public class ActionsImplTest {
     @Test
     public void testUploadArtifactShouldPassForHappyScenario() throws IOException {
 
-        Attachment artifactToUpload = new Attachment("id", "mediaType", new Object());
-        DataSource dataSource = new AttachmentDataSource("ctParam", new ByteArrayInputStream(new byte[0]));
-        DataHandler dataHandler = new DataHandler(dataSource);
-        artifactToUpload.setDataHandler(dataHandler);
+        Part artifactToUpload = Mockito.mock(Part.class);
+        when(artifactToUpload.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[0]));
 
         when(request.getContentType()).thenReturn("contentType");
         when(actionManager.uploadArtifact(any(ActionArtifact.class), anyString(), anyString())).thenReturn(new ActionArtifact());
@@ -322,10 +317,8 @@ public class ActionsImplTest {
 
     @Test
     public void testUpdateArtifactShouldPassForHappyScenario() throws IOException {
-        Attachment artifactToUpdate = new Attachment("id", "mediaType", new Object());
-        DataSource dataSource = new AttachmentDataSource("ctParam", new ByteArrayInputStream(new byte[0]));
-        DataHandler dataHandler = new DataHandler(dataSource);
-        artifactToUpdate.setDataHandler(dataHandler);
+        Part artifactToUpdate = Mockito.mock(Part.class);
+        when(artifactToUpdate.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[0]));
 
         when(request.getContentType()).thenReturn("contentType");
 
@@ -343,10 +336,8 @@ public class ActionsImplTest {
     @Test(expected = ActionException.class)
     public void testUpdateArtifactShouldThrowActionExceptionWhenCheckSumDidNotMatchWithCalculatedCheckSum() throws IOException {
 
-        Attachment artifactToUpdate = new Attachment("id", "mediaType", new Object());
-        DataSource dataSource = new AttachmentDataSource("ctParam", new ByteArrayInputStream(new byte[0]));
-        DataHandler dataHandler = new DataHandler(dataSource);
-        artifactToUpdate.setDataHandler(dataHandler);
+        Part artifactToUpdate = Mockito.mock(Part.class);
+        when(artifactToUpdate.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[0]));
 
         when(request.getContentType()).thenReturn("contentType");
         action.updateArtifact("actionInvariantUUID", "artifactUUID", "artifactName",

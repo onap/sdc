@@ -23,14 +23,19 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import javax.inject.Named;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
-import org.apache.commons.io.IOUtils;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
+import org.apache.james.mime4j.MimeException;
+import org.apache.james.mime4j.stream.EntityState;
+import org.apache.james.mime4j.stream.MimeTokenStream;
+import org.apache.james.mime4j.stream.RecursionMode;
 import org.openecomp.core.externaltesting.api.ClientConfiguration;
 import org.openecomp.core.externaltesting.api.ExternalTestingManager;
 import org.openecomp.core.externaltesting.api.RemoteTestingEndpointDefinition;
@@ -46,8 +51,11 @@ import org.openecomp.sdc.vendorsoftwareproduct.VspManagerFactory;
 import org.openecomp.sdcrests.externaltesting.rest.ExternalTesting;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 
 @SuppressWarnings("unused")
 @Named
@@ -57,6 +65,7 @@ public class ExternalTestingImpl implements ExternalTesting {
 
     private final ExternalTestingManager testingManager;
     private static final int REQUEST_ID_LENGTH = 8;
+    private static final int MAX_ATTACHMENTS = 50;
     private static final String TESTING_INTERNAL_ERROR = "SDC-TEST-005";
     private final VendorSoftwareProductManager vendorSoftwareProductManager;
 
@@ -179,7 +188,7 @@ public class ExternalTestingImpl implements ExternalTesting {
     }
 
     @Override
-    public Response execute(String vspId, String vspVersionId, String requestId, List<Attachment> files,
+    public Response execute(String vspId, String vspVersionId, String requestId, List<Part> files,
             String testDataString) {
         try {
             List<VtpTestExecutionRequest> req = getVtpTestExecutionRequestObj(testDataString);
@@ -194,10 +203,10 @@ public class ExternalTestingImpl implements ExternalTesting {
     }
 
     @Override
-    public Response getValidationResult(String requestId, List<String> endPoints) {
+    public Response getValidationResult(String requestId, MultiValueMap<String, String> parameters) {
         try {
             List<VtpTestExecutionResponse> resultsFromVtp = new ArrayList<>();
-            for (String endPoint : endPoints) {
+            for (String endPoint : parameters.getOrDefault("endPoint", List.of())) {
                 List<VtpTestExecutionOutput> vtpTestExecutionOutput =
                         testingManager.getExecutionIds(endPoint, requestId);
                 List<String> execIds = vtpTestExecutionOutput.stream().map(VtpTestExecutionOutput::getExecutionId)
@@ -240,20 +249,67 @@ public class ExternalTestingImpl implements ExternalTesting {
         }
     }
 
-    private Map<String, byte[]> getFileMap(List<Attachment> files) {
-        if (files != null && !files.isEmpty()) {
-
-            return files.stream().collect(
-                    Collectors.toMap(attachment -> attachment.getDataHandler().getName(), attachment -> {
-                        try {
-                            return IOUtils.toByteArray(attachment.getDataHandler().getInputStream());
-                        } catch (IOException e) {
-                            throw new ExternalTestingException(TESTING_INTERNAL_ERROR, 500, e.getMessage(), e);
-                        }
-                    }));
+    private Map<String, byte[]> getFileMap(List<Part> files) {
+        if (files == null || files.isEmpty()) {
+            return null;
         }
 
-        return null;
+        Map<String, byte[]> attachments = new LinkedHashMap<>();
+        int attachmentCount = 0;
+        for (Part file : files) {
+            try (InputStream input = file.getInputStream()) {
+                String contentType = file.getContentType();
+                if (StringUtils.startsWithIgnoreCase(contentType, "multipart/")) {
+                    attachmentCount = readMultipartFiles(input, contentType, file.getName(), attachments, attachmentCount);
+                } else {
+                    attachmentCount = countAttachment(attachmentCount);
+                    addAttachment(attachments, attachmentName(file.getSubmittedFileName(), file.getName()), input);
+                }
+            } catch (IOException | MimeException e) {
+                throw new ExternalTestingException(TESTING_INTERNAL_ERROR, 500, e.getMessage(), e);
+            }
+        }
+        return attachments;
+    }
+
+    private static int readMultipartFiles(InputStream input, String contentType, String defaultName,
+                                          Map<String, byte[]> attachments, int attachmentCount) throws IOException, MimeException {
+        MimeTokenStream parser = new MimeTokenStream();
+        parser.setRecursionMode(RecursionMode.M_NO_RECURSE);
+        parser.parseHeadless(input, contentType);
+        if (parser.getState() != EntityState.T_START_MULTIPART) {
+            throw new IOException("Missing boundary for nested multipart attachment");
+        }
+        String disposition = null;
+        for (EntityState state = parser.getState(); state != EntityState.T_END_OF_STREAM; state = parser.next()) {
+            if (state == EntityState.T_START_BODYPART) {
+                attachmentCount = countAttachment(attachmentCount);
+                disposition = null;
+            } else if (state == EntityState.T_FIELD && "Content-Disposition".equalsIgnoreCase(parser.getField().getName())) {
+                disposition = parser.getField().getBody();
+            } else if (state == EntityState.T_BODY) {
+                String filename = disposition == null ? null : ContentDisposition.parse(disposition).getFilename();
+                addAttachment(attachments, attachmentName(filename, defaultName), parser.getDecodedInputStream());
+            }
+        }
+        return attachmentCount;
+    }
+
+    private static int countAttachment(int attachmentCount) throws IOException {
+        if (attachmentCount >= MAX_ATTACHMENTS) {
+            throw new IOException("Too many external testing attachments");
+        }
+        return attachmentCount + 1;
+    }
+
+    private static void addAttachment(Map<String, byte[]> attachments, String name, InputStream input) throws IOException {
+        if (attachments.putIfAbsent(name, input.readAllBytes()) != null) {
+            throw new IllegalStateException("Duplicate attachment name: " + name);
+        }
+    }
+
+    private static String attachmentName(String filename, String defaultName) {
+        return filename == null ? defaultName : StringUtils.getFilename(filename.replace('\\', '/'));
     }
 
     private Response convertTestingException(ExternalTestingException e) {

@@ -643,7 +643,7 @@ class ComponentInstanceServletTest extends JerseyTest {
         when(request.getInputStream()).thenReturn(new TestServletInputStream(inputData));
         when(componentsUtils
             .convertJsonToObjectUsingObjectMapper(inputData, new User(), ComponentInstance.class,
-                null, ComponentTypeEnum.RESOURCE_INSTANCE)).thenReturn(Either.right(new ResponseFormat()));
+                null, ComponentTypeEnum.RESOURCE_INSTANCE)).thenReturn(Either.right(new ResponseFormat(HttpStatus.INTERNAL_SERVER_ERROR_500)));
         when(responseFormat.getStatus()).thenReturn(HttpStatus.INTERNAL_SERVER_ERROR_500);
         when(componentsUtils.getResponseFormat(ActionStatus.GENERAL_ERROR)).thenReturn(responseFormat);
         final Response response = target()
@@ -788,7 +788,7 @@ class ComponentInstanceServletTest extends JerseyTest {
         when(request.getInputStream()).thenReturn(new TestServletInputStream(inputData));
         when(componentsUtils
             .convertJsonToObjectUsingObjectMapper(inputData, new User(), ComponentInstance[].class,
-                null, ComponentTypeEnum.RESOURCE_INSTANCE)).thenReturn(Either.right(new ResponseFormat()));
+                null, ComponentTypeEnum.RESOURCE_INSTANCE)).thenReturn(Either.right(new ResponseFormat(HttpStatus.INTERNAL_SERVER_ERROR_500)));
         when(componentInstanceBusinessLogic
             .updateComponentInstance(anyString(), any(Component.class), anyString(), anyString(), anyList(),
                 anyBoolean())).thenReturn(
@@ -920,7 +920,7 @@ class ComponentInstanceServletTest extends JerseyTest {
         final String data = getInputData(new CreateAndAssotiateInfo(componentInstance, requirementCapabilityRelDef));
         when(request.getInputStream()).thenReturn(new TestServletInputStream(data));
         when(componentInstanceBusinessLogic.createAndAssociateRIToRI(anyString(), anyString(), anyString(), any(
-            CreateAndAssotiateInfo.class))).thenReturn(Either.right(new ResponseFormat()));
+            CreateAndAssotiateInfo.class))).thenReturn(Either.right(new ResponseFormat(HttpStatus.INTERNAL_SERVER_ERROR_500)));
         when(responseFormat.getStatus()).thenReturn(HttpStatus.INTERNAL_SERVER_ERROR_500);
         when(componentsUtils.getResponseFormat(ActionStatus.GENERAL_ERROR)).thenReturn(responseFormat);
 

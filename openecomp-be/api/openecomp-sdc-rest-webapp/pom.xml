@@ -12,6 +12,16 @@
 		<version>1.21.0-SNAPSHOT</version>
 	</parent>
 
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.apache.james</groupId>
+				<artifactId>apache-mime4j-core</artifactId>
+				<version>0.8.11</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<modules>
 		<module>openecomp-sdc-common-rest</module>
 		<module>vendor-license-rest</module>

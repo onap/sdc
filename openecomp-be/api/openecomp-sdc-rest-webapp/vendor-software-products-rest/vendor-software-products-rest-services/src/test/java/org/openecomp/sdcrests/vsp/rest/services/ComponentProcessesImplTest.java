@@ -20,8 +20,6 @@
 
 package org.openecomp.sdcrests.vsp.rest.services;
 
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
-import org.apache.cxf.jaxrs.ext.multipart.ContentDisposition;
 import org.apache.http.HttpStatus;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -43,11 +41,11 @@ import org.openecomp.sdcrests.wrappers.GenericCollectionWrapper;
 import org.openecomp.sdcrests.wrappers.StringWrapperResponse;
 
 import javax.ws.rs.core.Response;
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
+import org.springframework.mock.web.MockPart;
 
 import static org.mockito.MockitoAnnotations.openMocks;
 import static org.mockito.Mockito.when;
@@ -198,10 +196,8 @@ public class ComponentProcessesImplTest {
   @Test
   public void testUploadFile() {
 
-    Attachment attachment = mock(Attachment.class);
-    when(attachment.getContentDisposition()).thenReturn(new ContentDisposition("test"));
     byte[] bytes = "Hello World".getBytes();
-    when(attachment.getObject(ArgumentMatchers.any())).thenReturn(new ByteArrayInputStream(bytes));
+    MockPart attachment = new MockPart("upload", "test", bytes);
     Response rsp = cpi.uploadFile(attachment, vspId, versionId, componentId, processId, user);
     Assert.assertNull(rsp.getEntity());
   }

@@ -21,8 +21,7 @@
 
 package org.openecomp.sdc.be.client.onboarding.impl;
 
-import static javax.ws.rs.core.HttpHeaders.ACCEPT;
-import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static org.apache.http.HttpHeaders.ACCEPT;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,8 +29,8 @@ import fj.data.Either;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import javax.ws.rs.core.MediaType;
 import org.apache.http.HttpStatus;
+import org.apache.http.entity.ContentType;
 import org.openecomp.sdc.be.client.onboarding.api.OnboardingClient;
 import org.openecomp.sdc.be.client.onboarding.exception.OnboardingClientException;
 import org.openecomp.sdc.be.config.Configuration.OnboardingConfig;
@@ -54,7 +53,7 @@ public class OnboardingClientImpl implements OnboardingClient {
 
     public OnboardingClientImpl() {
         downloadCsarHeaders = new Properties();
-        downloadCsarHeaders.put(ACCEPT, MediaType.APPLICATION_OCTET_STREAM);
+        downloadCsarHeaders.put(ACCEPT, ContentType.APPLICATION_OCTET_STREAM.getMimeType());
     }
 
     @Override
@@ -110,7 +109,7 @@ public class OnboardingClientImpl implements OnboardingClient {
         }
         final String url = buildGetVspUrl(id, versionId);
         final Properties headers = buildDefaultHeader(userId);
-        headers.put(ACCEPT, APPLICATION_JSON);
+        headers.put(ACCEPT, ContentType.APPLICATION_JSON.getMimeType());
         LOGGER.debug("Find VSP built url '{}', with headers '{}'", url, headers);
         final HttpResponse<String> httpResponse;
         try {
@@ -157,7 +156,7 @@ public class OnboardingClientImpl implements OnboardingClient {
         }
         final String url = buildGetLatestVspUrl(id);
         final Properties headers = buildDefaultHeader(userId);
-        headers.put(ACCEPT, APPLICATION_JSON);
+        headers.put(ACCEPT, ContentType.APPLICATION_JSON.getMimeType());
         LOGGER.debug("Find VSP built url '{}', with headers '{}'", url, headers);
         final HttpResponse<String> httpResponse;
         try {
