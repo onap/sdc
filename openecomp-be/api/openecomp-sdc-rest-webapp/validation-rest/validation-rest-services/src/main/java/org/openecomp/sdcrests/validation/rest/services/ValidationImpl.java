@@ -24,6 +24,7 @@ package org.openecomp.sdcrests.validation.rest.services;
 import java.io.IOException;
 import java.io.InputStream;
 import javax.inject.Named;
+import javax.servlet.http.Part;
 import javax.ws.rs.core.Response;
 import org.openecomp.sdc.validation.UploadValidationManager;
 import org.openecomp.sdc.validation.types.ValidationFileResponse;
@@ -47,10 +48,10 @@ public class ValidationImpl implements Validation {
     }
 
     @Override
-    public Response validateFile(String type, InputStream fileToValidate) {
+    public Response validateFile(String type, Part fileToValidate) {
         ValidationFileResponse validationFileResponse;
-        try {
-            validationFileResponse = uploadValidationManager.validateFile(type, fileToValidate);
+        try (InputStream input = fileToValidate.getInputStream()) {
+            validationFileResponse = uploadValidationManager.validateFile(type, input);
         } catch (IOException exception) {
             throw new RuntimeException(exception);
         }

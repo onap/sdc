@@ -43,10 +43,17 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.itempermissions.types.ItemPermissionsDto;
 import org.openecomp.sdcrests.itempermissions.types.ItemPermissionsRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
  * Created by ayalaben on 6/18/2017.
  */
+@RequestMapping(path = "/v1.0/items/{itemId}/permissions", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/items/{itemId}/permissions")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,15 +61,22 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface ItemPermissions {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List users permissions assigned on item", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = ItemPermissionsDto.class)))))
-    Response list(@PathParam("itemId") String itemId, @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response list(
+        @PathParam("itemId") @PathVariable("itemId") String itemId,
+        @HeaderParam(USER_ID_HEADER_PARAM) @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{permission}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{permission}")
     @Operation(description = "Update useres permission on item")
-    Response updatePermissions(@Valid ItemPermissionsRequestDto request, @PathParam("itemId") String itemId,
-                               @PathParam("permission") String permission,
-                               @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updatePermissions(
+        @RequestBody(required = false) @Valid ItemPermissionsRequestDto request,
+        @PathParam("itemId") @PathVariable("itemId") String itemId,
+        @PathParam("permission") @PathVariable("permission") String permission,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

@@ -23,13 +23,13 @@ package org.openecomp.sdcrests.vsp.rest.services;
 
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.ProcessRequestDto;
 import org.openecomp.sdcrests.vsp.rest.ComponentProcesses;
 import org.openecomp.sdcrests.vsp.rest.Processes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Named
 @Service("processes")
@@ -84,7 +84,7 @@ public class ProcessesImpl implements Processes {
     }
 
     @Override
-    public Response uploadFile(Attachment attachment, String vspId, String versionId, String processId, String user) {
+    public Response uploadFile(MultipartFile attachment, String vspId, String versionId, String processId, String user) {
         return componentProcesses.uploadFile(attachment, vspId, versionId, null, processId, user);
     }
 }

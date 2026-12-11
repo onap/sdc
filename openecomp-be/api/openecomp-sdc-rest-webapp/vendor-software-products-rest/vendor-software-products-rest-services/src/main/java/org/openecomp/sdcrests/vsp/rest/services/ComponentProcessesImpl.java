@@ -15,11 +15,12 @@
  */
 package org.openecomp.sdcrests.vsp.rest.services;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.Collection;
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
 import org.apache.commons.lang3.tuple.Pair;
 import org.openecomp.sdc.activitylog.ActivityLogManager;
 import org.openecomp.sdc.activitylog.ActivityLogManagerFactory;
@@ -40,6 +41,7 @@ import org.openecomp.sdcrests.wrappers.GenericCollectionWrapper;
 import org.openecomp.sdcrests.wrappers.StringWrapperResponse;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Named
 @Service("componentProcesses")
@@ -143,12 +145,14 @@ public class ComponentProcessesImpl implements ComponentProcesses {
     }
 
     @Override
-    public Response uploadFile(Attachment attachment, String vspId, String versionId, String componentId, String processId, String user) {
+    public Response uploadFile(MultipartFile attachment, String vspId, String versionId, String componentId, String processId, String user) {
         Version version = new Version(versionId);
         validateComponentExistence(vspId, version, componentId, user);
-        processManager
-            .uploadProcessArtifact(attachment.getObject(InputStream.class), attachment.getContentDisposition().getParameter("filename"), vspId,
-                version, componentId, processId);
+        try (InputStream input = attachment.getInputStream()) {
+            processManager.uploadProcessArtifact(input, attachment.getOriginalFilename(), vspId, version, componentId, processId);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
         activityLogManager.logActivity(new ActivityLogEntity(vspId, version, ActivityType.Upload_Artifact, user, true, "", ""));
         return Response.ok().build();
     }

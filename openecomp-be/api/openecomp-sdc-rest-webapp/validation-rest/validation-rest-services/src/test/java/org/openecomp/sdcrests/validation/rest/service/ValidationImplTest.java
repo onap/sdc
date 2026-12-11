@@ -20,6 +20,7 @@
 
 package org.openecomp.sdcrests.validation.rest.service;
 
+import javax.servlet.http.Part;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InjectMocks;
@@ -34,6 +35,7 @@ import java.io.IOException;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
 
@@ -52,13 +54,19 @@ public class ValidationImplTest {
     @Test
     public void validateFileTest() throws IOException {
         when(uploadValidationManager.validateFile(any(), any())).thenReturn(new ValidationFileResponse());
-        Response response = validation.validateFile("", new ByteArrayInputStream("".getBytes()));
+        Response response = validation.validateFile("", uploadPart());
         assertEquals(response.getStatus(), Response.Status.OK.getStatusCode());
     }
 
     @Test(expected = RuntimeException.class)
     public void validateFileExceptionTest() throws IOException {
         when(uploadValidationManager.validateFile(any(), any())).thenThrow(new IOException());
-        Response response = validation.validateFile("", new ByteArrayInputStream("".getBytes()));
-   }
+        Response response = validation.validateFile("", uploadPart());
+    }
+
+    private Part uploadPart() throws IOException {
+        Part part = mock(Part.class);
+        when(part.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[0]));
+        return part;
+    }
 }

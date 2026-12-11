@@ -20,6 +20,8 @@
 
 package org.openecomp.sdcrests.applicationconfig.rest.services;
 
+import java.io.IOException;
+import javax.servlet.http.Part;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
 
@@ -57,14 +60,16 @@ public class ApplicationConfigurationImplTest {
     }
 
     @Test
-    public void validateInsertInToTableCallsManagerFunctionWithValidParameters() {
+    public void validateInsertInToTableCallsManagerFunctionWithValidParameters() throws IOException {
 
         final String testNamespace = "namespace";
         final String testKey = "key";
         final String testValue = "testingValue";
         final InputStream testInput = new ByteArrayInputStream(testValue.getBytes());
 
-        Response response = applicationConfiguration.insertToTable(testNamespace, testKey, testInput);
+        Part description = mock(Part.class);
+        when(description.getInputStream()).thenReturn(testInput);
+        Response response = applicationConfiguration.insertToTable(testNamespace, testKey, description);
 
         assertEquals(response.getStatus(), HttpStatus.OK.value());
         verify(applicationConfigManager).insertIntoTable(eq(testNamespace),eq(testKey),eq(testValue));
@@ -106,18 +111,10 @@ public class ApplicationConfigurationImplTest {
         Response response = applicationConfiguration.getListOfConfigurationByNamespaceFromTable(testNamespace);
 
         assertEquals(response.getEntity().getClass(), GenericCollectionWrapper.class);
-        assertEquals(
-                ((GenericCollectionWrapper)response.getEntity()).getResults().size(),
-                testApplicationConfigEntities.size()
-        );
-        assertEquals(
-                ((ApplicationConfigDto)response.readEntity(GenericCollectionWrapper.class).getResults().get(0)).getValue(),
-                testApplicationConfigEntities.get(0).getValue()
-        );
-        assertEquals(
-                ((ApplicationConfigDto)response.readEntity(GenericCollectionWrapper.class).getResults().get(1)).getValue(),
-                testApplicationConfigEntities.get(1).getValue()
-        );
+        var results = ((GenericCollectionWrapper<?>) response.getEntity()).getResults();
+        assertEquals(testApplicationConfigEntities.size(), results.size());
+        assertEquals(testApplicationConfigEntities.get(0).getValue(), ((ApplicationConfigDto) results.get(0)).getValue());
+        assertEquals(testApplicationConfigEntities.get(1).getValue(), ((ApplicationConfigDto) results.get(1)).getValue());
     }
 
 }

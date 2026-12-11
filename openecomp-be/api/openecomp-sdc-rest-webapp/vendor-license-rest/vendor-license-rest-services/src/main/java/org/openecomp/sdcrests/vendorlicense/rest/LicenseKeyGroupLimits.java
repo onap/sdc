@@ -46,7 +46,16 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.vendorlicense.types.LimitEntityDto;
 import org.openecomp.sdcrests.vendorlicense.types.LimitRequestDto;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/license-key-groups/{licenseKeyGroupId}/limits", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/vendor-license-models/{vlmId}/versions/{versionId}/license-key-groups/{licenseKeyGroupId}/limits")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,46 +63,67 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface LicenseKeyGroupLimits {
 
+    @PostMapping(consumes = MediaType.APPLICATION_JSON)
     @POST
     @Path("/")
     @Operation(description = "Create vendor license key group limit")
-    Response createLimit(@Valid LimitRequestDto request, @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response createLimit(
+        @RequestBody(required = false) @Valid LimitRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId")
+        String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "List vendor license key group limits", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = LimitEntityDto.class)))))
-    Response listLimits(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                        @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response listLimits(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId")
+        String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @PutMapping(path = "/{limitId}", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/{limitId}")
     @Operation(description = "Update vendor license key group limit")
-    Response updateLimit(@Valid LimitRequestDto request, @Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @PathParam("limitId") String limitId,
-                         @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response updateLimit(
+        @RequestBody(required = false) @Valid LimitRequestDto request,
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model License Key Group Id") @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId")
+        String licenseKeyGroupId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @HeaderParam(USER_ID_HEADER_PARAM) @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{limitId}")
     @GET
     @Path("/{limitId}")
     @Operation(description = "Get vendor entitlement pool limit", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = LimitEntityDto.class))))
-    Response getLimit(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                      @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                      @Parameter(description = "Vendor license model License Key Group") @PathParam("licenseKeyGroupId") String entitlementPoolId,
-                      @Parameter(description = "Vendor license model License Key Group Limit Id") @PathParam("limitId") String limitId,
-                      @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getLimit(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model License Key Group") @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId")
+        String entitlementPoolId,
+        @Parameter(description = "Vendor license model License Key Group Limit Id") @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @DeleteMapping("/{limitId}")
     @DELETE
     @Path("/{limitId}")
     @Operation(description = "Delete vendor license key group limit")
-    Response deleteLimit(@Parameter(description = "Vendor license model Id") @PathParam("vlmId") String vlmId,
-                         @Parameter(description = "Vendor license model version Id") @PathParam("versionId") String versionId,
-                         @Parameter(description = "Vendor license model license key group Id") @PathParam("licenseKeyGroupId") String licenseKeyGroupId,
-                         @PathParam("limitId") String limitId,
-                         @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response deleteLimit(
+        @Parameter(description = "Vendor license model Id") @PathParam("vlmId") @PathVariable("vlmId") String vlmId,
+        @Parameter(description = "Vendor license model version Id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @Parameter(description = "Vendor license model license key group Id") @PathParam("licenseKeyGroupId") @PathVariable("licenseKeyGroupId")
+        String licenseKeyGroupId,
+        @PathParam("limitId") @PathVariable("limitId") String limitId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }
