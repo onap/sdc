@@ -475,6 +475,10 @@
                         <version>${aspectj.version}</version>
                     </dependency>
                 </dependencies>
+                <configuration>
+                    <source>${maven.compiler.release}</source>
+                    <target>${maven.compiler.release}</target>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

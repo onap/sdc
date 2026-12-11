@@ -143,7 +143,7 @@ public class PolicyTypeOperationTest extends ModelTestBase {
         PropertyDefinition prop1 = createSimpleProperty("val1", "prop1", "string");
         PropertyDefinition prop2 = createSimpleProperty("val2", "prop2", "string");
         PolicyTypeDefinition policyType1 = createPolicyTypeDef("tosca.policies.type1", null, prop1, prop2);
-        PolicyTypeDefinition policyType2 = createPolicyTypeDef("tosca.policies.type2", "desc3", policyType1.getType(), null);
+        PolicyTypeDefinition policyType2 = createPolicyTypeDef("tosca.policies.type2", "desc3", policyType1.getType(), (PropertyDefinition[]) null);
         addPolicyTypesToDB(policyType1, policyType2);
         Either<PolicyTypeDefinition, StorageOperationStatus> latestPolicyType2 = policyTypeOperation.getLatestPolicyTypeByType(policyType2.getType(),
             policyType2.getModel());
@@ -160,9 +160,9 @@ public class PolicyTypeOperationTest extends ModelTestBase {
         PropertyDefinition prop3 = createSimpleProperty("val3", "prop3", "string");
 
         PolicyTypeDefinition rootPolicyType = createPolicyTypeDef(prop1);
-        PolicyTypeDefinition policyType1 = createPolicyTypeDef("tosca.policies.type1", "desc1", rootPolicyType.getType(), null);
+        PolicyTypeDefinition policyType1 = createPolicyTypeDef("tosca.policies.type1", "desc1", rootPolicyType.getType(), (PropertyDefinition[]) null);
         PolicyTypeDefinition policyType2 = createPolicyTypeDef("tosca.policies.type2", "desc2", policyType1.getType(), prop2);
-        PolicyTypeDefinition policyType3 = createPolicyTypeDef("tosca.policies.type3", "desc3", policyType2.getType(), null);
+        PolicyTypeDefinition policyType3 = createPolicyTypeDef("tosca.policies.type3", "desc3", policyType2.getType(), (PropertyDefinition[]) null);
         PolicyTypeDefinition policyType4 = createPolicyTypeDef("tosca.policies.type4", "desc4", policyType3.getType(), prop3);
 
         addPolicyTypesToDB(rootPolicyType, policyType1, policyType2, policyType3, policyType4);
@@ -376,7 +376,7 @@ public class PolicyTypeOperationTest extends ModelTestBase {
     }
 
     private PolicyTypeDefinition createPolicyTypeDef(String type, String description, String derivedFrom) {
-        return createPolicyTypeDef(type, description, derivedFrom, null);
+        return createPolicyTypeDef(type, description, derivedFrom, (PropertyDefinition[]) null);
     }
 
     private PolicyTypeDefinition createPolicyTypeDef(String type, String description, String derivedFrom, PropertyDefinition... props) {

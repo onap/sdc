@@ -124,7 +124,7 @@ public class ArtifactTypeOperationTest extends ModelTestBase {
     }
 
     private ArtifactTypeDefinition createArtifactTypeDef(String type, String description, String derivedFrom) {
-        return createArtifactTypeDef(type, description, derivedFrom, null);
+        return createArtifactTypeDef(type, description, derivedFrom, (PropertyDefinition[]) null);
     }
 
     private ArtifactTypeDefinition createArtifactTypeDef(String type, String description, String derivedFrom, PropertyDefinition... props) {

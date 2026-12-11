@@ -39,7 +39,7 @@ Modifications copyright (c) 2018-2019 Nokia
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.release>11</maven.compiler.release>
+    <maven.compiler.release>17</maven.compiler.release>
     <maven.build.timestamp.format>yyyyMMdd'T'HHmmss'Z'</maven.build.timestamp.format>
 
     <tosca.datatype.version>${project.version}</tosca.datatype.version>
@@ -855,6 +855,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <configuration>
           <parameters>true</parameters>
           <forceJavacCompilerUse>true</forceJavacCompilerUse>
+          <failOnWarning>true</failOnWarning>
         </configuration>
       </plugin>
       <plugin>

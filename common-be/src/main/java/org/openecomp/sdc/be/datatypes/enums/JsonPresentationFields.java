@@ -275,7 +275,6 @@ public enum JsonPresentationFields {
 
     @ToString.Include
     private final String presentation;
-    @ToString.Exclude
     private final GraphPropertyEnum storedAs;
 
     public static String getPresentationByGraphProperty(GraphPropertyEnum property) {
