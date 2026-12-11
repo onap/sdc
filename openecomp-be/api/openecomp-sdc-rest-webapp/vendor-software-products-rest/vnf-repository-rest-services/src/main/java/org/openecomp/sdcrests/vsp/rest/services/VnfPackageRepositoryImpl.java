@@ -21,19 +21,17 @@ import static org.openecomp.core.utilities.file.FileUtils.getFileExtension;
 import static org.openecomp.core.utilities.file.FileUtils.getNetworkPackageName;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
-import java.security.KeyManagementException;
-import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import javax.inject.Named;
-import javax.net.ssl.SSLContext;
-import javax.ws.rs.client.Client;
-import javax.ws.rs.client.ClientBuilder;
 import javax.ws.rs.core.Response;
+import org.apache.http.client.config.RequestConfig;
+import org.apache.http.impl.client.HttpClients;
 import org.onap.config.api.ConfigurationManager;
 import org.onap.config.api.JettySSLUtils;
 import org.openecomp.core.utilities.orchestration.OnboardingTypesEnum;
@@ -55,7 +53,16 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.UploadFileResponseDto
 import org.openecomp.sdcrests.vsp.rest.VnfPackageRepository;
 import org.openecomp.sdcrests.vsp.rest.mapping.MapUploadFileResponseToUploadFileResponseDto;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.DefaultResponseErrorHandler;
+import org.springframework.web.client.RestTemplate;
 
 /**
  * Enables integration API interface with VNF Repository (VNFSDK).
@@ -73,53 +80,76 @@ import org.springframework.stereotype.Service;
 public class VnfPackageRepositoryImpl implements VnfPackageRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VnfPackageRepositoryImpl.class);
-    private static final Client CLIENT = trustSSLClient();
-
-    private static Client trustSSLClient() {
-        try {
-            SSLContext sslcontext = JettySSLUtils.getSslContext();
-            return ClientBuilder.newBuilder().sslContext(sslcontext).hostnameVerifier((requestedHost, remoteServerSession)
-                    -> requestedHost.equalsIgnoreCase(remoteServerSession.getPeerHost())).build();
-
-        } catch (IOException | GeneralSecurityException e) {
-            LOGGER.error("Failed to initialize SSL context", e);
-        }
-        return ClientBuilder.newClient();
-    }
-
+    private static final int CONNECT_TIMEOUT_MS = 30_000;
+    private static final int RESPONSE_TIMEOUT_MS = 60_000;
 
     private final Configuration config;
+    private final RestTemplate restTemplate;
 
     public VnfPackageRepositoryImpl(Configuration config) {
+        this(config, DefaultClient.INSTANCE);
+    }
+
+    VnfPackageRepositoryImpl(Configuration config, RestTemplate restTemplate) {
         this.config = config;
+        this.restTemplate = restTemplate;
     }
 
     public VnfPackageRepositoryImpl() {
         this(new FileConfiguration());
     }
 
+    static RestTemplate createRestTemplate() {
+        var requestConfig = RequestConfig.custom()
+            .setConnectTimeout(CONNECT_TIMEOUT_MS)
+            .setConnectionRequestTimeout(RESPONSE_TIMEOUT_MS)
+            .setSocketTimeout(RESPONSE_TIMEOUT_MS)
+            .setRedirectsEnabled(false)
+            .build();
+        var client = HttpClients.custom().useSystemProperties().setDefaultRequestConfig(requestConfig);
+        try {
+            client.setSSLContext(JettySSLUtils.getSslContext());
+        } catch (IOException | GeneralSecurityException e) {
+            LOGGER.error("Failed to initialize SSL context", e);
+        }
+
+        var restTemplate = new RestTemplate(new HttpComponentsClientHttpRequestFactory(client.build()));
+        restTemplate.setErrorHandler(new DefaultResponseErrorHandler() {
+            @Override
+            public boolean hasError(ClientHttpResponse response) {
+                return false;
+            }
+        });
+        return restTemplate;
+    }
+
+    private static class DefaultClient {
+
+        private static final RestTemplate INSTANCE = createRestTemplate();
+    }
+
     @Override
     public Response getVnfPackages(String vspId, String versionId, String user) {
         LOGGER.debug("Get VNF Packages from Repository: {}", vspId);
         final String getVnfPackageUri = config.getGetUri();
-        Response remoteResponse = CLIENT.target(getVnfPackageUri).request().get();
-        if (remoteResponse.getStatus() != Response.Status.OK.getStatusCode()) {
+        ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(getVnfPackageUri);
+        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("querying VNF package metadata", getVnfPackageUri, remoteResponse);
         }
         LOGGER.debug("Response from VNF Repository: {}", remoteResponse);
-        return Response.ok(remoteResponse.readEntity(String.class)).build();
+        return Response.ok(readText(remoteResponse)).build();
     }
 
     @Override
     public Response importVnfPackage(String vspId, String versionId, String csarId, String user) {
         LOGGER.debug("Import VNF Packages from Repository: {}", csarId);
         final String downloadPackageUri = String.format(config.getDownloadUri(), csarId);
-        Response remoteResponse = CLIENT.target(downloadPackageUri).request().get();
-        if (remoteResponse.getStatus() != Response.Status.OK.getStatusCode()) {
+        ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(downloadPackageUri);
+        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("downloading VNF package", downloadPackageUri, remoteResponse);
         }
         LOGGER.debug("Response from VNF Repository for download package is success. URI={}", downloadPackageUri);
-        byte[] payload = remoteResponse.readEntity(String.class).getBytes(StandardCharsets.ISO_8859_1);
+        byte[] payload = readBytes(remoteResponse);
         return uploadVnfPackage(vspId, versionId, csarId, payload);
     }
 
@@ -147,11 +177,11 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
     public Response downloadVnfPackage(String vspId, String versionId, String csarId, String user) {
         LOGGER.debug("Download VNF package from repository: csarId={}", csarId);
         final String downloadPackageUri = String.format(config.getDownloadUri(), csarId);
-        Response remoteResponse = CLIENT.target(downloadPackageUri).request().get();
-        if (remoteResponse.getStatus() != Response.Status.OK.getStatusCode()) {
+        ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(downloadPackageUri);
+        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("downloading VNF package", downloadPackageUri, remoteResponse);
         }
-        byte[] payload = remoteResponse.readEntity(String.class).getBytes(StandardCharsets.ISO_8859_1);
+        byte[] payload = readBytes(remoteResponse);
         Response.ResponseBuilder response = Response.ok(payload);
         response.header(CONTENT_DISPOSITION, "attachment; filename=" + formatFilename(csarId));
         LOGGER.debug("Response from VNF Repository for download package is success. URI={}", downloadPackageUri);
@@ -167,12 +197,28 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
         return versions.stream().filter(ver -> Objects.equals(ver.getId(), requestedVersion)).findAny();
     }
 
-    private static Response handleUnexpectedStatus(String action, String uri, Response response) {
+    private ResponseEntity<byte[]> getRepositoryResponse(String uri) {
+        var headers = new HttpHeaders();
+        headers.setAccept(List.of(MediaType.ALL));
+        return restTemplate.exchange(URI.create(uri), HttpMethod.GET, new HttpEntity<Void>(headers), byte[].class);
+    }
+
+    private static byte[] readBytes(ResponseEntity<byte[]> response) {
+        byte[] body = response.getBody();
+        return body == null ? new byte[0] : body;
+    }
+
+    private static String readText(ResponseEntity<byte[]> response) {
+        var contentType = response.getHeaders().getContentType();
+        var charset = contentType == null ? null : contentType.getCharset();
+        return new String(readBytes(response), charset == null ? StandardCharsets.UTF_8 : charset);
+    }
+
+    private static Response handleUnexpectedStatus(String action, String uri, ResponseEntity<byte[]> response) {
         ErrorCode error = new GeneralErrorBuilder().build();
         if (LOGGER.isErrorEnabled()) {
-            String body = response.hasEntity() ? response.readEntity(String.class) : "";
-            LOGGER.error("Unexpected response status while {}: URI={}, status={}, body={}", action, uri, response.getStatus(), body,
-                new CoreException(error));
+            LOGGER.error("Unexpected response status while {}: URI={}, status={}, body={}", action, uri, response.getStatusCodeValue(),
+                readText(response), new CoreException(error));
         }
         return generateInternalServerError(error);
     }
