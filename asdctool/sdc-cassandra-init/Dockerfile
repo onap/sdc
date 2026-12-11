@@ -1,12 +1,12 @@
 # The build stage is necessary here to avoid including the tar file
 # in a separate image layer
-FROM eclipse-temurin:11-jre-jammy AS builder
+FROM eclipse-temurin:17-jre-jammy AS builder
 COPY sdctool.tar /tmp/sdctool.tar
 RUN mkdir -p /opt && \
     tar -xf /tmp/sdctool.tar -C /opt && \
     rm /tmp/sdctool.tar
 
-FROM eclipse-temurin:11-jre-jammy
+FROM eclipse-temurin:17-jre-jammy
 
 USER root
 RUN groupadd -g 1000 sdc && useradd -u 1000 -g 1000 -m sdc
