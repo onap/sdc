@@ -6,6 +6,7 @@ listener ch.qos.logback.classic.servlet.LogbackServletContextListener
 filter AuthN org.openecomp.server.filters.ActionAuthenticationFilter
 filter AuthZ org.openecomp.server.filters.ActionAuthorizationFilter
 filter BasicAuth org.openecomp.server.filters.BasicAuthenticationFilter
+filter OnboardingMultipartFilter org.openecomp.server.http.OnboardingMultipartFilter
 filter PermissionsFilter org.openecomp.sdc.itempermissions.servlet.PermissionsFilter
 filter RestrictionAccessFilter org.openecomp.server.filters.RestrictionAccessFilter async-supported=true
 filter SessionContextFilter org.openecomp.server.filters.OnboardingSessionContextFilter
@@ -26,6 +27,8 @@ filter-mapping TenantTokenFilter
   url-pattern /v1.0/vendor-software-products/
 filter-mapping TenantTokenFilter
   url-pattern /v1.0/items/*
+filter-mapping OnboardingMultipartFilter
+  url-pattern /*
 filter-mapping dataValidatorFilter
   url-pattern /v1.0/*
 filter-mapping contentSecurityPolicyHeaderFilter
@@ -50,10 +53,6 @@ filter-mapping org.onap.config.impl.ConfigurationFilter
   url-pattern /
 filter-mapping TogglzFilter
   url-pattern /*
-servlet CXFServlet org.apache.cxf.transport.servlet.CXFServlet load-on-startup=1
-  init-param redirect-attributes = javax.servlet.include.request_uri
-  init-param redirect-servlet-name = default
-  init-param redirects-list = /docs/(\S)+\.json
 servlet TogglzConsoleServlet org.togglz.console.TogglzConsoleServlet
 servlet default org.eclipse.jetty.servlet.DefaultServlet load-on-startup=0
   init-param acceptRanges = true
@@ -65,12 +64,15 @@ servlet default org.eclipse.jetty.servlet.DefaultServlet load-on-startup=0
   init-param redirectWelcome = false
   init-param useFileMappedBuffer = true
   init-param welcomeServlets = false
-servlet-mapping CXFServlet
-  url-pattern /*
+servlet dispatcherServlet org.springframework.web.servlet.DispatcherServlet load-on-startup=1
+  init-param contextAttribute = org.springframework.web.context.WebApplicationContext.ROOT
+  init-param throwExceptionIfNoHandlerFound = true
 servlet-mapping TogglzConsoleServlet
   url-pattern /togglz/*
 servlet-mapping default
-  url-pattern /
+  url-pattern /docs/*
+servlet-mapping dispatcherServlet
+  url-pattern /*
 welcome-file index.html
 welcome-file index.htm
 welcome-file index.jsp

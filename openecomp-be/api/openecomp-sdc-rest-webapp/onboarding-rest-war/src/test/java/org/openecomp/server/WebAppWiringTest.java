@@ -37,7 +37,11 @@ class WebAppWiringTest {
         WebAppContext context = new WebAppContext();
         context.setContextPath(factory.getContextPath());
         server.setHandler(context);
-        OnboardingBeServer.configure(server, new Properties());
+        Properties properties = new Properties();
+        properties.setProperty("jetty.sslContext.keyStorePassword", "test");
+        properties.setProperty("jetty.sslContext.keyManagerPassword", "test");
+        properties.setProperty("jetty.sslContext.trustStorePassword", "test");
+        OnboardingBeServer.configure(server, properties);
         WiringSnapshot.assertMatches(ServerSnapshot.render(server), "server.txt");
     }
 

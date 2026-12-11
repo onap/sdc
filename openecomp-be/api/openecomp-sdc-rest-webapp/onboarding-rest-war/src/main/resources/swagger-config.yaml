@@ -1,5 +1,7 @@
 prettyPrint: true
 sortOutput: true
+resourcePackages:
+  - org.openecomp.sdcrests
 openAPI:
   info:
     title: "SPC API: SDCE-1"
