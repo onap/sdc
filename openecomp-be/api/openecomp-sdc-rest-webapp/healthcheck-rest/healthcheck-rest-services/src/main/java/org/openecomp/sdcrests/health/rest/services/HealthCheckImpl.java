@@ -23,7 +23,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import javax.inject.Named;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.impl.ResponseBuilderImpl;
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
 import org.openecomp.sdc.health.HealthCheckManager;
 import org.openecomp.sdc.health.HealthCheckManagerFactory;
@@ -62,18 +61,16 @@ public class HealthCheckImpl implements org.openecomp.sdcrests.health.rest.Healt
             healthInfos.stream().filter(healthInfo -> healthInfo.getHealthCheckComponent().equals(org.openecomp.sdc.health.data.MonitoredModules.BE))
                 .findFirst().ifPresent(healthInfo -> healthCheckResult.setSdcVersion(healthInfo.getVersion()));
             if (someIsDown) {
-                Response.ResponseBuilder responseBuilder = new ResponseBuilderImpl();
-                return responseBuilder.entity(healthCheckResult).status(500).build();
+                return Response.serverError().entity(healthCheckResult).build();
             }
             return Response.ok(healthCheckResult).build();
         } catch (Exception ex) {
             logger.error("Health check failed", ex);
-            Response.ResponseBuilder responseBuilder = new ResponseBuilderImpl();
             HealthInfo healthInfo = new HealthInfo(org.openecomp.sdc.health.data.MonitoredModules.BE, HealthCheckStatus.DOWN, "",
                 "Failed to perform Health Check");
             Collection<HealthInfo> healthInfos = Arrays.asList(healthInfo);
             healthCheckResult.setComponentsInfo(healthInfos);
-            return responseBuilder.entity(healthCheckResult).status(500).build();
+            return Response.serverError().entity(healthCheckResult).build();
         }
     }
 }

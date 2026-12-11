@@ -38,7 +38,13 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = URL, produces = MediaType.APPLICATION_JSON)
 @Path(URL)
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -57,11 +63,14 @@ public interface OrchestrationTemplateCandidateUploadManagerController extends V
      * @param user      the username accessing the API
      * @return if successful, an OK response with the latest VspUploadStatus information
      */
+    @GetMapping
     @GET
     @Path("/")
-    Response getLatestStatus(@Parameter(description = "Vendor Software Product id") @PathParam("vspId") String vspId,
-                             @Parameter(description = "Vendor Software Product version id") @PathParam("versionId") String versionId,
-                             @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getLatestStatus(
+        @Parameter(description = "Vendor Software Product id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor Software Product version id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
     /**
      * Creates the upload lock, setting the status to upload in progress.
@@ -71,10 +80,13 @@ public interface OrchestrationTemplateCandidateUploadManagerController extends V
      * @param user      the username accessing the API
      * @return if successful, an OK response with the created VspUploadStatus information
      */
+    @PostMapping
     @POST
     @Path("/")
-    Response createUploadLock(@Parameter(description = "Vendor Software Product id") @PathParam("vspId") String vspId,
-                              @Parameter(description = "Vendor Software Product version id") @PathParam("versionId") String versionId,
-                              @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response createUploadLock(
+        @Parameter(description = "Vendor Software Product id") @PathParam("vspId") @PathVariable("vspId") String vspId,
+        @Parameter(description = "Vendor Software Product version id") @PathParam("versionId") @PathVariable("versionId") String versionId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
 }

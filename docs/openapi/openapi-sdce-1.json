@@ -19,41 +19,6 @@
     "url" : "/sdc"
   } ],
   "paths" : {
-    "/application.wadl" : {
-      "get" : {
-        "operationId" : "getWadl",
-        "responses" : {
-          "default" : {
-            "content" : {
-              "application/vnd.sun.wadl+xml" : { },
-              "application/xml" : { }
-            },
-            "description" : "default response"
-          }
-        }
-      }
-    },
-    "/application.wadl/{path}" : {
-      "get" : {
-        "operationId" : "getExternalGrammar",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "default" : {
-            "content" : {
-              "application/xml" : { }
-            },
-            "description" : "default response"
-          }
-        }
-      }
-    },
     "/v1.0/actuator/prometheus" : {
       "get" : {
         "description" : "Gets the prometheus micrometer application metrics",
@@ -103,7 +68,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "object"
+                "type" : "object",
+                "properties" : {
+                  "description" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "description" ]
               }
             }
           }
@@ -460,9 +432,18 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "array",
-                "items" : {
-                  "$ref" : "#/components/schemas/Attachment"
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  },
+                  "testdata" : {
+                    "type" : "string"
+                  }
                 }
               }
             }
@@ -1463,7 +1444,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "object"
+                "type" : "object",
+                "properties" : {
+                  "validate" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "validate" ]
               }
             }
           }
@@ -1542,11 +1530,11 @@
           }
         },
         "responses" : {
-          "default" : {
-            "content" : {
-              "application/json" : { }
-            },
-            "description" : "default response"
+          "401" : {
+            "description" : "Missing or invalid bearer token"
+          },
+          "403" : {
+            "description" : "Tenant not permitted"
           }
         },
         "tags" : [ "SDCE-1 APIs", "Vendor License Models" ]
@@ -3282,6 +3270,12 @@
           }
         },
         "responses" : {
+          "401" : {
+            "description" : "Missing or invalid bearer token"
+          },
+          "403" : {
+            "description" : "Tenant not permitted"
+          },
           "default" : {
             "content" : {
               "application/json" : {
@@ -5843,7 +5837,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Attachment"
+                "type" : "object",
+                "properties" : {
+                  "upload" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "upload" ]
               }
             }
           }
@@ -6118,7 +6119,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Attachment"
+                "type" : "object",
+                "properties" : {
+                  "upload" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "upload" ]
               }
             }
           }
@@ -6875,7 +6883,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "object"
+                "type" : "object",
+                "properties" : {
+                  "upload" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "upload" ]
               }
             }
           }
@@ -7506,7 +7521,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Attachment"
+                "type" : "object",
+                "properties" : {
+                  "upload" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "upload" ]
               }
             }
           }
@@ -8016,7 +8038,28 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "string"
+                "type" : "object",
+                "properties" : {
+                  "artifactCategory" : {
+                    "type" : "string"
+                  },
+                  "artifactDescription" : {
+                    "type" : "string"
+                  },
+                  "artifactLabel" : {
+                    "type" : "string"
+                  },
+                  "artifactName" : {
+                    "type" : "string"
+                  },
+                  "artifactProtection" : {
+                    "type" : "string"
+                  },
+                  "uploadArtifact" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
               }
             }
           }
@@ -8089,7 +8132,28 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
-                "type" : "string"
+                "type" : "object",
+                "properties" : {
+                  "artifactCategory" : {
+                    "type" : "string"
+                  },
+                  "artifactDescription" : {
+                    "type" : "string"
+                  },
+                  "artifactLabel" : {
+                    "type" : "string"
+                  },
+                  "artifactName" : {
+                    "type" : "string"
+                  },
+                  "artifactProtection" : {
+                    "type" : "string"
+                  },
+                  "updateArtifact" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
               }
             }
           }
@@ -8260,186 +8324,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE" ]
-          }
-        }
-      },
-      "Attachment" : {
-        "type" : "object",
-        "properties" : {
-          "contentDisposition" : {
-            "$ref" : "#/components/schemas/ContentDisposition"
-          },
-          "contentId" : {
-            "type" : "string"
-          },
-          "contentType" : {
-            "type" : "object",
-            "properties" : {
-              "parameters" : {
-                "type" : "object",
-                "additionalProperties" : {
-                  "type" : "string"
-                }
-              },
-              "subtype" : {
-                "type" : "string"
-              },
-              "type" : {
-                "type" : "string"
-              },
-              "wildcardSubtype" : {
-                "type" : "boolean"
-              },
-              "wildcardType" : {
-                "type" : "boolean"
-              }
-            }
-          },
-          "dataHandler" : {
-            "type" : "object",
-            "properties" : {
-              "allCommands" : {
-                "type" : "array",
-                "items" : {
-                  "type" : "object",
-                  "properties" : {
-                    "commandClass" : {
-                      "type" : "string"
-                    },
-                    "commandName" : {
-                      "type" : "string"
-                    }
-                  }
-                }
-              },
-              "commandMap" : {
-                "type" : "object",
-                "properties" : {
-                  "mimeTypes" : {
-                    "type" : "array",
-                    "items" : {
-                      "type" : "string"
-                    }
-                  }
-                },
-                "writeOnly" : true
-              },
-              "content" : {
-                "type" : "object"
-              },
-              "contentType" : {
-                "type" : "string"
-              },
-              "dataSource" : {
-                "type" : "object",
-                "properties" : {
-                  "contentType" : {
-                    "type" : "string"
-                  },
-                  "inputStream" : {
-                    "type" : "object"
-                  },
-                  "name" : {
-                    "type" : "string"
-                  },
-                  "outputStream" : {
-                    "type" : "object"
-                  }
-                }
-              },
-              "inputStream" : {
-                "type" : "object"
-              },
-              "name" : {
-                "type" : "string"
-              },
-              "outputStream" : {
-                "type" : "object"
-              },
-              "preferredCommands" : {
-                "type" : "array",
-                "items" : {
-                  "type" : "object",
-                  "properties" : {
-                    "commandClass" : {
-                      "type" : "string"
-                    },
-                    "commandName" : {
-                      "type" : "string"
-                    }
-                  }
-                }
-              },
-              "transferDataFlavors" : {
-                "type" : "array",
-                "items" : {
-                  "type" : "object",
-                  "properties" : {
-                    "defaultRepresentationClassAsString" : {
-                      "type" : "string"
-                    },
-                    "flavorJavaFileListType" : {
-                      "type" : "boolean"
-                    },
-                    "flavorRemoteObjectType" : {
-                      "type" : "boolean"
-                    },
-                    "flavorSerializedObjectType" : {
-                      "type" : "boolean"
-                    },
-                    "flavorTextType" : {
-                      "type" : "boolean"
-                    },
-                    "humanPresentableName" : {
-                      "type" : "string"
-                    },
-                    "mimeType" : {
-                      "type" : "string"
-                    },
-                    "mimeTypeSerializedObject" : {
-                      "type" : "boolean"
-                    },
-                    "primaryType" : {
-                      "type" : "string"
-                    },
-                    "representationClassByteBuffer" : {
-                      "type" : "boolean"
-                    },
-                    "representationClassCharBuffer" : {
-                      "type" : "boolean"
-                    },
-                    "representationClassInputStream" : {
-                      "type" : "boolean"
-                    },
-                    "representationClassReader" : {
-                      "type" : "boolean"
-                    },
-                    "representationClassRemote" : {
-                      "type" : "boolean"
-                    },
-                    "representationClassSerializable" : {
-                      "type" : "boolean"
-                    },
-                    "subType" : {
-                      "type" : "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "headers" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string"
-              }
-            }
-          },
-          "object" : {
-            "type" : "object"
+            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY" ]
           }
         }
       },
@@ -8664,23 +8549,6 @@
           "resolution" : {
             "type" : "string",
             "enum" : [ "THEIRS", "YOURS", "OTHER" ]
-          }
-        }
-      },
-      "ContentDisposition" : {
-        "type" : "object",
-        "properties" : {
-          "filename" : {
-            "type" : "string"
-          },
-          "parameters" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "string"
-            }
-          },
-          "type" : {
-            "type" : "string"
           }
         }
       },
@@ -9186,7 +9054,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE" ]
+            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY" ]
           },
           "volume" : {
             "type" : "array",
@@ -9257,6 +9125,9 @@
             "type" : "string",
             "enum" : [ "ACTIVE", "ARCHIVED" ]
           },
+          "tenant" : {
+            "type" : "string"
+          },
           "type" : {
             "type" : "string"
           },
@@ -9311,6 +9182,9 @@
             }
           },
           "status" : {
+            "type" : "string"
+          },
+          "tenant" : {
             "type" : "string"
           },
           "type" : {
@@ -9731,7 +9605,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE" ]
+            "enum" : [ "HEAT", "HEAT_ENV", "HEAT_NET", "HEAT_VOL", "CHEF", "PUPPET", "SHELL", "YANG", "YANG_XML", "BPEL", "DG_XML", "MURANO_PKG", "CERTIFICATE", "LICENSE", "CONFIG_TEMPLATE", "MAPPING_TEMPLATE", "VENDOR_LICENSE", "VF_LICENSE", "CLOUD_TECHNOLOGY_SPECIFIC_ARTIFACT", "CONTROLLER_BLUEPRINT_ARCHIVE", "HELM", "OTHER", "PNF_SW_INFORMATION", "PM_DICTIONARY" ]
           },
           "vol" : {
             "type" : "string"
@@ -10136,6 +10010,9 @@
           "id" : {
             "type" : "string"
           },
+          "tenant" : {
+            "type" : "string"
+          },
           "vendorName" : {
             "type" : "string",
             "maxLength" : 25,
@@ -10155,6 +10032,11 @@
           },
           "iconRef" : {
             "type" : "string"
+          },
+          "tenant" : {
+            "type" : "string",
+            "maxLength" : 25,
+            "minLength" : 0
           },
           "vendorName" : {
             "type" : "string",
@@ -10301,6 +10183,9 @@
           "subCategory" : {
             "type" : "string"
           },
+          "tenant" : {
+            "type" : "string"
+          },
           "vendorId" : {
             "type" : "string"
           },
@@ -10366,6 +10251,9 @@
           "subCategory" : {
             "type" : "string"
           },
+          "tenant" : {
+            "type" : "string"
+          },
           "validationData" : {
             "$ref" : "#/components/schemas/ValidationStructureList"
           },
@@ -10416,6 +10304,9 @@
             }
           },
           "subCategory" : {
+            "type" : "string"
+          },
+          "tenant" : {
             "type" : "string"
           },
           "vendorId" : {

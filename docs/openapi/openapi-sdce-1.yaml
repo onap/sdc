@@ -14,29 +14,6 @@ servers:
 - description: SDCE-1 APIs
   url: /sdc
 paths:
-  /application.wadl:
-    get:
-      operationId: getWadl
-      responses:
-        default:
-          content:
-            application/vnd.sun.wadl+xml: {}
-            application/xml: {}
-          description: default response
-  /application.wadl/{path}:
-    get:
-      operationId: getExternalGrammar
-      parameters:
-      - in: path
-        name: path
-        required: true
-        schema:
-          type: string
-      responses:
-        default:
-          content:
-            application/xml: {}
-          description: default response
   /v1.0/actuator/prometheus:
     get:
       description: Gets the prometheus micrometer application metrics
@@ -75,6 +52,12 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              properties:
+                description:
+                  type: string
+                  format: binary
+              required:
+              - description
       responses:
         default:
           content:
@@ -338,9 +321,15 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: array
-              items:
-                $ref: '#/components/schemas/Attachment'
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                testdata:
+                  type: string
       responses:
         default:
           content:
@@ -1086,6 +1075,12 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              properties:
+                validate:
+                  type: string
+                  format: binary
+              required:
+              - validate
       responses:
         default:
           content:
@@ -1142,10 +1137,10 @@ paths:
             schema:
               $ref: '#/components/schemas/VendorLicenseModelRequestDto'
       responses:
-        default:
-          content:
-            application/json: {}
-          description: default response
+        "401":
+          description: Missing or invalid bearer token
+        "403":
+          description: Tenant not permitted
       tags:
       - SDCE-1 APIs
       - Vendor License Models
@@ -2436,6 +2431,10 @@ paths:
             schema:
               $ref: '#/components/schemas/VspRequestDto'
       responses:
+        "401":
+          description: Missing or invalid bearer token
+        "403":
+          description: Tenant not permitted
         default:
           content:
             application/json:
@@ -4354,7 +4353,13 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Attachment'
+              type: object
+              properties:
+                upload:
+                  type: string
+                  format: binary
+              required:
+              - upload
       responses:
         default:
           content:
@@ -4559,7 +4564,13 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Attachment'
+              type: object
+              properties:
+                upload:
+                  type: string
+                  format: binary
+              required:
+              - upload
       responses:
         default:
           content:
@@ -5124,6 +5135,12 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              properties:
+                upload:
+                  type: string
+                  format: binary
+              required:
+              - upload
       responses:
         default:
           content:
@@ -5595,7 +5612,13 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Attachment'
+              type: object
+              properties:
+                upload:
+                  type: string
+                  format: binary
+              required:
+              - upload
       responses:
         default:
           content:
@@ -5975,7 +5998,21 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: string
+              type: object
+              properties:
+                artifactCategory:
+                  type: string
+                artifactDescription:
+                  type: string
+                artifactLabel:
+                  type: string
+                artifactName:
+                  type: string
+                artifactProtection:
+                  type: string
+                uploadArtifact:
+                  type: string
+                  format: binary
       responses:
         default:
           content:
@@ -6029,7 +6066,21 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: string
+              type: object
+              properties:
+                artifactCategory:
+                  type: string
+                artifactDescription:
+                  type: string
+                artifactLabel:
+                  type: string
+                artifactName:
+                  type: string
+                artifactProtection:
+                  type: string
+                updateArtifact:
+                  type: string
+                  format: binary
       responses:
         default:
           content:
@@ -6170,123 +6221,6 @@ components:
           - OTHER
           - PNF_SW_INFORMATION
           - PM_DICTIONARY
-    Attachment:
-      type: object
-      properties:
-        contentDisposition:
-          $ref: '#/components/schemas/ContentDisposition'
-        contentId:
-          type: string
-        contentType:
-          type: object
-          properties:
-            parameters:
-              type: object
-              additionalProperties:
-                type: string
-            subtype:
-              type: string
-            type:
-              type: string
-            wildcardSubtype:
-              type: boolean
-            wildcardType:
-              type: boolean
-        dataHandler:
-          type: object
-          properties:
-            allCommands:
-              type: array
-              items:
-                type: object
-                properties:
-                  commandClass:
-                    type: string
-                  commandName:
-                    type: string
-            commandMap:
-              type: object
-              properties:
-                mimeTypes:
-                  type: array
-                  items:
-                    type: string
-              writeOnly: true
-            content:
-              type: object
-            contentType:
-              type: string
-            dataSource:
-              type: object
-              properties:
-                contentType:
-                  type: string
-                inputStream:
-                  type: object
-                name:
-                  type: string
-                outputStream:
-                  type: object
-            inputStream:
-              type: object
-            name:
-              type: string
-            outputStream:
-              type: object
-            preferredCommands:
-              type: array
-              items:
-                type: object
-                properties:
-                  commandClass:
-                    type: string
-                  commandName:
-                    type: string
-            transferDataFlavors:
-              type: array
-              items:
-                type: object
-                properties:
-                  defaultRepresentationClassAsString:
-                    type: string
-                  flavorJavaFileListType:
-                    type: boolean
-                  flavorRemoteObjectType:
-                    type: boolean
-                  flavorSerializedObjectType:
-                    type: boolean
-                  flavorTextType:
-                    type: boolean
-                  humanPresentableName:
-                    type: string
-                  mimeType:
-                    type: string
-                  mimeTypeSerializedObject:
-                    type: boolean
-                  primaryType:
-                    type: string
-                  representationClassByteBuffer:
-                    type: boolean
-                  representationClassCharBuffer:
-                    type: boolean
-                  representationClassInputStream:
-                    type: boolean
-                  representationClassReader:
-                    type: boolean
-                  representationClassRemote:
-                    type: boolean
-                  representationClassSerializable:
-                    type: boolean
-                  subType:
-                    type: string
-        headers:
-          type: object
-          additionalProperties:
-            type: array
-            items:
-              type: string
-        object:
-          type: object
     ChoiceOrOtherDtoLicenseTerm:
       type: object
       properties:
@@ -6559,17 +6493,6 @@ components:
           - THEIRS
           - YOURS
           - OTHER
-    ContentDisposition:
-      type: object
-      properties:
-        filename:
-          type: string
-        parameters:
-          type: object
-          additionalProperties:
-            type: string
-        type:
-          type: string
     DeploymentFlavorDto:
       type: object
       properties:
@@ -7039,6 +6962,8 @@ components:
           enum:
           - ACTIVE
           - ARCHIVED
+        tenant:
+          type: string
         type:
           type: string
         versionStatusCounters:
@@ -7077,6 +7002,8 @@ components:
           additionalProperties:
             type: object
         status:
+          type: string
+        tenant:
           type: string
         type:
           type: string
@@ -7727,6 +7654,8 @@ components:
           type: string
         id:
           type: string
+        tenant:
+          type: string
         vendorName:
           type: string
           maxLength: 25
@@ -7745,6 +7674,10 @@ components:
           minLength: 0
         iconRef:
           type: string
+        tenant:
+          type: string
+          maxLength: 25
+          minLength: 0
         vendorName:
           type: string
           maxLength: 25
@@ -7865,6 +7798,8 @@ components:
             type: string
         subCategory:
           type: string
+        tenant:
+          type: string
         vendorId:
           type: string
         vendorName:
@@ -7917,6 +7852,8 @@ components:
           type: string
         subCategory:
           type: string
+        tenant:
+          type: string
         validationData:
           $ref: '#/components/schemas/ValidationStructureList'
         vendorId:
@@ -7960,6 +7897,8 @@ components:
           items:
             type: string
         subCategory:
+          type: string
+        tenant:
           type: string
         vendorId:
           type: string

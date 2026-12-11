@@ -33,7 +33,12 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+@RequestMapping(path = "/v1.0/unique-types", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/unique-types")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -41,17 +46,23 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public interface UniqueTypes {
 
+    @GetMapping
     @GET
     @Path("/")
     @Operation(description = "Lists unique value types")
-    Response listUniqueTypes(@NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response listUniqueTypes(
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 
+    @GetMapping("/{type}/values/{value}")
     @GET
     @Path("/{type}/values/{value}")
     @Operation(description = "Gets unique value")
     @ApiResponse(responseCode = "200", description = "Indication whether the unique value is occupied")
     @ApiResponse(responseCode = "404", description = "Unsupported unique type")
-    Response getUniqueValue(@Parameter(description = "The unique value type, for example: 'VlmName'") @PathParam("type") String type,
-                            @Parameter(description = "The unique value") @PathParam("value") String value,
-                            @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user);
+    Response getUniqueValue(
+        @Parameter(description = "The unique value type, for example: 'VlmName'") @PathParam("type") @PathVariable("type") String type,
+        @Parameter(description = "The unique value") @PathParam("value") @PathVariable("value") String value,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user);
 }

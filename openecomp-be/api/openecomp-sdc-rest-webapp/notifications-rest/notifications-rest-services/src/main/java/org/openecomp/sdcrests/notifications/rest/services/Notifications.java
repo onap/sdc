@@ -47,7 +47,14 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdcrests.notifications.types.NotificationsStatusDto;
 import org.openecomp.sdcrests.notifications.types.UpdateNotificationResponseStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+@RequestMapping(path = "/v1.0/notifications", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/notifications")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -58,28 +65,42 @@ public interface Notifications {
     String LIMIT_QUERY_PARAM = "NOTIFICATION_ROWS_LIMIT";
     String END_OF_PAGE_QUERY_PARAM = "END_OF_PAGE_EVENT_ID";
 
+    @GetMapping
     @GET
     @Operation(description = "Retrieve all user notifications", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = NotificationsStatusDto.class)))))
-    Response getNotifications(@NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user,
-                              @QueryParam(LAST_DELIVERED_QUERY_PARAM) UUID lastDelvered, @QueryParam(END_OF_PAGE_QUERY_PARAM) UUID endOfPage);
+    Response getNotifications(
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user,
+        @QueryParam(LAST_DELIVERED_QUERY_PARAM) @RequestParam(name = LAST_DELIVERED_QUERY_PARAM, required = false) UUID lastDelvered,
+        @QueryParam(END_OF_PAGE_QUERY_PARAM) @RequestParam(name = END_OF_PAGE_QUERY_PARAM, required = false) UUID endOfPage);
 
+    @PutMapping("/{notificationId}")
     @PUT
     @Path("/{notificationId}")
     @Operation(description = "Mark notification as read", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = UpdateNotificationResponseStatus.class))))
-    Response markAsRead(@Parameter(description = "Notification Id") @PathParam("notificationId") String notificationId,
-                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user)
+    Response markAsRead(
+        @Parameter(description = "Notification Id") @PathParam("notificationId") @PathVariable("notificationId") String notificationId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user)
         throws InvocationTargetException, IllegalAccessException;
 
+    @PutMapping("/last-seen/{notificationId}")
     @PUT
     @Path("/last-seen/{notificationId}")
     @Operation(description = "Update Last Seen Notification", responses = @ApiResponse(content = @Content(schema = @Schema(implementation = UpdateNotificationResponseStatus.class))))
-    Response updateLastSeenNotification(@Parameter(description = "Notification Id") @PathParam("notificationId") String notificationId,
-                                        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user)
+    Response updateLastSeenNotification(
+        @Parameter(description = "Notification Id") @PathParam("notificationId") @PathVariable("notificationId") String notificationId,
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user)
         throws InvocationTargetException, IllegalAccessException;
 
+    @GetMapping("/worker")
     @GET
     @Path("/worker")
     @Operation(description = "Retrive user not delivered notifications", responses = @ApiResponse(content = @Content(array = @ArraySchema(schema = @Schema(implementation = NotificationsStatusDto.class)))))
-    Response getNewNotificationsByOwnerId(@NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM) String user,
-                                          @QueryParam(LAST_DELIVERED_QUERY_PARAM) String eventId, @QueryParam(LIMIT_QUERY_PARAM) String limit);
+    Response getNewNotificationsByOwnerId(
+        @NotNull(message = USER_MISSING_ERROR_MSG) @HeaderParam(USER_ID_HEADER_PARAM)
+        @RequestHeader(name = USER_ID_HEADER_PARAM, required = false) String user,
+        @QueryParam(LAST_DELIVERED_QUERY_PARAM) @RequestParam(name = LAST_DELIVERED_QUERY_PARAM, required = false) String eventId,
+        @QueryParam(LIMIT_QUERY_PARAM) @RequestParam(name = LIMIT_QUERY_PARAM, required = false) String limit);
 }

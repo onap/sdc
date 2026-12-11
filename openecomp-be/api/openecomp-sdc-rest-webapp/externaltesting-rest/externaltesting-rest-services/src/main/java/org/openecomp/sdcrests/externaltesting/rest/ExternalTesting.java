@@ -16,11 +16,16 @@
 
 package org.openecomp.sdcrests.externaltesting.rest;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.tags.Tags;
 import java.util.List;
+import javax.servlet.http.Part;
 import javax.ws.rs.Consumes;
+import javax.ws.rs.FormParam;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
@@ -30,12 +35,20 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
-import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.openecomp.core.externaltesting.api.ClientConfiguration;
 import org.openecomp.core.externaltesting.api.RemoteTestingEndpointDefinition;
+import org.springframework.util.MultiValueMap;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 
+@RequestMapping(path = "/v1.0/externaltesting", produces = MediaType.APPLICATION_JSON)
 @Path("/v1.0/externaltesting")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -44,58 +57,83 @@ import org.springframework.validation.annotation.Validated;
 
 public interface ExternalTesting {
 
+    @GetMapping("/config")
     @GET
     @Path("/config")
     Response getConfig();
 
+    @PutMapping(path = "/config", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/config")
-    Response setConfig(ClientConfiguration config);
+    Response setConfig(@RequestBody(required = false) ClientConfiguration config);
 
+    @GetMapping("/testcasetree")
     @GET
     @Path("/testcasetree")
     Response getTestCasesAsTree();
 
+    @GetMapping("/endpoints")
     @GET
     @Path("/endpoints")
     Response getEndpoints();
 
+    @PutMapping(path = "/endpoints", consumes = MediaType.APPLICATION_JSON)
     @PUT
     @Path("/endpoints")
-    Response setEndpoints(List<RemoteTestingEndpointDefinition> endpoints);
+    Response setEndpoints(@RequestBody(required = false) List<RemoteTestingEndpointDefinition> endpoints);
 
+    @GetMapping("/endpoints/{endpointId}/scenarios")
     @GET
     @Path("/endpoints/{endpointId}/scenarios")
-    Response getScenarios(@PathParam("endpointId") String endpointId);
+    Response getScenarios(@PathParam("endpointId") @PathVariable("endpointId") String endpointId);
 
+    @GetMapping("/endpoints/{endpointId}/scenarios/{scenario}/testsuites")
     @GET
     @Path("/endpoints/{endpointId}/scenarios/{scenario}/testsuites")
-    Response getTestsuites(@PathParam("endpointId") String endpointId, @PathParam("scenario") String scenario);
+    Response getTestsuites(
+        @PathParam("endpointId") @PathVariable("endpointId") String endpointId,
+        @PathParam("scenario") @PathVariable("scenario") String scenario);
 
+    @GetMapping("/endpoints/{endpointId}/scenarios/{scenario}/testcases")
     @GET
     @Path("/endpoints/{endpointId}/scenarios/{scenario}/testcases")
-    Response getTestcases(@PathParam("endpointId") String endpointId, @PathParam("scenario") String scenario);
+    Response getTestcases(
+        @PathParam("endpointId") @PathVariable("endpointId") String endpointId,
+        @PathParam("scenario") @PathVariable("scenario") String scenario);
 
+    @GetMapping("/endpoints/{endpointId}/scenarios/{scenario}/testsuites/{testsuite}/testcases/{testcase}")
     @GET
     @Path("/endpoints/{endpointId}/scenarios/{scenario}/testsuites/{testsuite}/testcases/{testcase}")
-    Response getTestcase(@PathParam("endpointId") String endpointId, @PathParam("scenario") String scenario,
-            @PathParam("testsuite") String testsuite, @PathParam("testcase") String testcase);
+    Response getTestcase(
+        @PathParam("endpointId") @PathVariable("endpointId") String endpointId,
+        @PathParam("scenario") @PathVariable("scenario") String scenario,
+        @PathParam("testsuite") @PathVariable("testsuite") String testsuite,
+        @PathParam("testcase") @PathVariable("testcase") String testcase);
 
+    @PostMapping("/endpoints/{endpointId}/executions/{executionId}")
     @POST
     @Path("/endpoints/{endpointId}/executions/{executionId}")
-    Response getExecution(@PathParam("endpointId") String endpointId, @PathParam("executionId") String executionId);
+    Response getExecution(
+        @PathParam("endpointId") @PathVariable("endpointId") String endpointId,
+        @PathParam("executionId") @PathVariable("executionId") String executionId);
 
-
+    @PostMapping(path = "/executions", consumes = MediaType.MULTIPART_FORM_DATA)
     @POST
     @Path("/executions")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    Response execute(@QueryParam("vspId") String vspId, @QueryParam("vspVersionId") String vspVersionId,
-            @QueryParam("requestId") String requestId,
-            @Multipart(value = "files", required = false) List<Attachment> files,
-            @Multipart(value = "testdata", required = false) String testData);
+    Response execute(
+        @QueryParam("vspId") @RequestParam(name = "vspId", required = false) String vspId,
+        @QueryParam("vspVersionId") @RequestParam(name = "vspVersionId", required = false) String vspVersionId,
+        @QueryParam("requestId") @RequestParam(name = "requestId", required = false) String requestId,
+        @Parameter(array = @ArraySchema(schema = @Schema(type = "string", format = "binary"))) @FormParam("files")
+        @RequestPart(name = "files", required = false) List<Part> files,
+        @FormParam("testdata") @RequestPart(name = "testdata", required = false) String testData);
 
+    @GetMapping("/executions")
     @GET
     @Path("/executions")
-    Response getValidationResult(@QueryParam("requestId") String requestId,
-            @QueryParam("endPoint") List<String> endPoints);
+    Response getValidationResult(
+        @QueryParam("requestId") @RequestParam(name = "requestId", required = false) String requestId,
+        @QueryParam("endPoint") @Parameter(array = @ArraySchema(schema = @Schema(type = "string")))
+        @RequestParam MultiValueMap<String, String> parameters);
 }
