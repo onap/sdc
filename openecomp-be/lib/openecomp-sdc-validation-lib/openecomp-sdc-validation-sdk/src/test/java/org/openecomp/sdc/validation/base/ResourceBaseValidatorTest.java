@@ -239,7 +239,7 @@ public class ResourceBaseValidatorTest {
 
     public void validateErrorMessage(String actualMessage, String expected, String... params) {
         assertEquals(actualMessage.replace("\n", "").replace("\r", ""),
-                ErrorMessagesFormatBuilder.getErrorWithParameters(expected, params).replace("\n", "")
+                ErrorMessagesFormatBuilder.getErrorWithParameters(expected, (Object[]) params).replace("\n", "")
                         .replace("\r", ""));
     }
 

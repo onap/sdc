@@ -63,7 +63,6 @@ public abstract class CsarInfo {
 
     private static final Logger log = Logger.getLogger(CsarInfo.class);
     private final NonManoConfiguration nonManoConfiguration;
-    @Getter
     @Setter
     private String vfResourceName;
     @Getter

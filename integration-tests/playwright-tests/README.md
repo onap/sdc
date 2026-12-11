@@ -693,7 +693,7 @@ Playwright report.
 
 Two constraints worth knowing before editing that workflow:
 
-- **JDK 11, not 17.** SDC is Java 11 source/target. The LF reusable workflows default to 17.
+- **JDK 17 or newer.** `JAVA_VERSION` must not drop below the root pom's `maven.compiler.release` (17).
 - **The disk-reclaim step is load-bearing.** A GitHub-hosted runner has ~14 GB free; the stack
   needs ~6 GB of images plus the build tree. Removing the preinstalled Android/.NET/GHC toolchains
   buys ~30 GB. Without it the job dies mid-build with an ENOSPC that reads like a build error.

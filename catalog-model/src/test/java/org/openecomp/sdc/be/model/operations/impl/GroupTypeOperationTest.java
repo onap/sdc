@@ -868,7 +868,7 @@ public class GroupTypeOperationTest extends ModelTestBase {
     }
 
     private GroupTypeDefinition createGroupTypeDef(String type, String description, String derivedFrom) {
-        return createGroupTypeDef(type, description, derivedFrom, null);
+        return createGroupTypeDef(type, description, derivedFrom, (PropertyDefinition[]) null);
     }
 
     private GroupTypeDefinition createGroupTypeDef(String type, String description, String derivedFrom, PropertyDefinition... props) {

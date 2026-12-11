@@ -38,7 +38,7 @@ public class ErrorMessagesFormatBuilder {
      * @return formatted message string.
      */
     public static String getErrorWithParameters(ErrorMessageCode messageCode, String errorMessage, String... params) {
-        String message = getErrorWithParameters(errorMessage, params);
+        String message = getErrorWithParameters(errorMessage, (Object[]) params);
         return (null != messageCode && null != messageCode.getMessageCode()) ? String.format(MESSAGE_PATTERN, messageCode.getMessageCode(), message)
             : message;
     }
