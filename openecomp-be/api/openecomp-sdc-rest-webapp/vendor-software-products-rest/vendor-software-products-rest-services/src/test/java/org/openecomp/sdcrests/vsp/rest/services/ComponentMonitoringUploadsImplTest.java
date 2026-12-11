@@ -20,8 +20,6 @@
 
 package org.openecomp.sdcrests.vsp.rest.services;
 
-import org.apache.cxf.jaxrs.ext.multipart.Attachment;
-import org.apache.cxf.jaxrs.ext.multipart.ContentDisposition;
 import org.apache.http.HttpStatus;
 import org.junit.Assert;
 import org.junit.Before;
@@ -38,8 +36,8 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.MonitoringUploadStatu
 
 
 import javax.ws.rs.core.Response;
-import java.io.ByteArrayInputStream;
 import java.util.UUID;
+import org.springframework.mock.web.MockPart;
 
 import static org.mockito.MockitoAnnotations.openMocks;
 import static org.mockito.Mockito.when;
@@ -85,7 +83,7 @@ public class ComponentMonitoringUploadsImplTest {
   @Test
   public void testUpload() {
     byte[] bytes = "Hello".getBytes();
-    Attachment a = new Attachment("foo", new ByteArrayInputStream(bytes), new ContentDisposition("filename"));
+    MockPart a = new MockPart("upload", "filename", bytes);
     String type = MonitoringUploadType.SNMP_POLL.toString();
     try {
       Response rsp = bean.upload(a, vspId, versionId, componentId, type, user);

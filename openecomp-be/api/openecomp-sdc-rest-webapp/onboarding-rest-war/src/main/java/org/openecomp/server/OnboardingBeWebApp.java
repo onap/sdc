@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import javax.servlet.Filter;
 import javax.servlet.Servlet;
-import org.apache.cxf.transport.servlet.CXFServlet;
 import org.eclipse.jetty.security.ConstraintMapping;
 import org.eclipse.jetty.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.server.SymlinkAllowedResourceAliasChecker;
@@ -50,6 +49,9 @@ import org.openecomp.server.filters.BasicAuthenticationFilter;
 import org.openecomp.server.filters.OnboardingSessionContextFilter;
 import org.openecomp.server.filters.OnboardingTenantTokenFilter;
 import org.openecomp.server.filters.RestrictionAccessFilter;
+import org.openecomp.server.http.OnboardingMultipartFilter;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.DispatcherServlet;
 import org.togglz.console.TogglzConsoleServlet;
 import org.togglz.servlet.TogglzFilter;
 
@@ -62,8 +64,7 @@ import org.togglz.servlet.TogglzFilter;
 public final class OnboardingBeWebApp extends AbstractConfiguration {
 
     /**
-     * The default servlet of Jetty's {@code webdefault.xml}. CXFServlet hands the requests for {@code /docs/*.json}
-     * to it.
+     * Jetty serves the packaged API definitions through its default servlet.
      */
     private static final Map<String, String> WEBDEFAULT_DEFAULT_SERVLET = Map.of(
         "acceptRanges", "true",
@@ -99,6 +100,7 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
         // which is not tenant-aware.
         addFilter(context, "TenantTokenFilter", OnboardingTenantTokenFilter.class, false,
             "/v1.0/vendor-license-models/*", "/v1.0/vendor-software-products", "/v1.0/vendor-software-products/", "/v1.0/items/*");
+        addFilter(context, "OnboardingMultipartFilter", OnboardingMultipartFilter.class, false, "/*");
         addFilter(context, "dataValidatorFilter", DataValidatorFilter.class, false, "/v1.0/*");
         addFilter(context, "contentSecurityPolicyHeaderFilter", ContentSecurityPolicyHeaderFilter.class, true, "/*");
         addFilter(context, "PermissionsFilter", PermissionsFilter.class, false,
@@ -117,17 +119,16 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
     }
 
     private static void addServlets(ServletContextHandler context) {
-        ServletHolder defaultServlet = addServlet(context, "default", DefaultServlet.class, "/");
+        ServletHolder defaultServlet = addServlet(context, "default", DefaultServlet.class, "/docs/*");
         defaultServlet.setInitParameters(WEBDEFAULT_DEFAULT_SERVLET);
         defaultServlet.setInitOrder(0);
 
         addServlet(context, "TogglzConsoleServlet", TogglzConsoleServlet.class, "/togglz/*");
 
-        ServletHolder cxf = addServlet(context, "CXFServlet", CXFServlet.class, "/*");
-        cxf.setInitParameter("redirects-list", "/docs/(\\S)+\\.json");
-        cxf.setInitParameter("redirect-attributes", "javax.servlet.include.request_uri");
-        cxf.setInitParameter("redirect-servlet-name", "default");
-        cxf.setInitOrder(1);
+        ServletHolder mvc = addServlet(context, "dispatcherServlet", DispatcherServlet.class, "/*");
+        mvc.setInitParameter("contextAttribute", WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE);
+        mvc.setInitParameter("throwExceptionIfNoHandlerFound", "true");
+        mvc.setInitOrder(1);
     }
 
     /**

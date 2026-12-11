@@ -21,11 +21,14 @@
 package org.openecomp.sdcrests.action.rest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.tags.Tags;
 import java.io.InputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.Consumes;
+import javax.ws.rs.FormParam;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
@@ -35,7 +38,6 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.springframework.validation.annotation.Validated;
 
 @Path("/workflow/v1.0/actions")
@@ -63,25 +65,30 @@ public interface ActionsForSwaggerFileUpload {
     @Path("/{actionInvariantUuId}/artifacts")
     @Operation(description = "Upload new Artifact")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    Response uploadArtifact(@PathParam("actionInvariantUuId") String actionInvariantUuId,
-                            @Multipart(value = "artifactName", required = false) String artifactName,
-                            @Multipart(value = "artifactLabel", required = false) String artifactLabel,
-                            @Multipart(value = "artifactCategory", required = false) String artifactCategory,
-                            @Multipart(value = "artifactDescription", required = false) String artifactDescription,
-                            @Multipart(value = "artifactProtection", required = false) String artifactProtection,
-                            @HeaderParam("Content-MD5") String checksum, @Multipart(value = "uploadArtifact", required = false) InputStream artifactToUpload,
-                            @Context HttpServletRequest servletRequest);
+    Response uploadArtifact(
+        @PathParam("actionInvariantUuId") String actionInvariantUuId,
+        @FormParam("artifactName") String artifactName,
+        @FormParam("artifactLabel") String artifactLabel,
+        @FormParam("artifactCategory") String artifactCategory,
+        @FormParam("artifactDescription") String artifactDescription,
+        @FormParam("artifactProtection") String artifactProtection,
+        @HeaderParam("Content-MD5") String checksum,
+        @Parameter(schema = @Schema(type = "string", format = "binary")) @FormParam("uploadArtifact") InputStream artifactToUpload,
+        @Context HttpServletRequest servletRequest);
 
     @PUT
     @Path("/{actionInvariantUuId}/artifacts/{artifactUuId}")
     @Operation(description = "Update an existing artifact")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    Response updateArtifact(@PathParam("actionInvariantUuId") String actionInvariantUuId, @PathParam("artifactUuId") String artifactUuId,
-                            @Multipart(value = "artifactName", required = false) String artifactName,
-                            @Multipart(value = "artifactLabel", required = false) String artifactLabel,
-                            @Multipart(value = "artifactCategory", required = false) String artifactCategory,
-                            @Multipart(value = "artifactDescription", required = false) String artifactDescription,
-                            @Multipart(value = "artifactProtection", required = false) String artifactProtection,
-                            @HeaderParam("Content-MD5") String checksum, @Multipart(value = "updateArtifact", required = false) InputStream artifactToUpdate,
-                            @Context HttpServletRequest servletRequest);
+    Response updateArtifact(
+        @PathParam("actionInvariantUuId") String actionInvariantUuId,
+        @PathParam("artifactUuId") String artifactUuId,
+        @FormParam("artifactName") String artifactName,
+        @FormParam("artifactLabel") String artifactLabel,
+        @FormParam("artifactCategory") String artifactCategory,
+        @FormParam("artifactDescription") String artifactDescription,
+        @FormParam("artifactProtection") String artifactProtection,
+        @HeaderParam("Content-MD5") String checksum,
+        @Parameter(schema = @Schema(type = "string", format = "binary")) @FormParam("updateArtifact") InputStream artifactToUpdate,
+        @Context HttpServletRequest servletRequest);
 }

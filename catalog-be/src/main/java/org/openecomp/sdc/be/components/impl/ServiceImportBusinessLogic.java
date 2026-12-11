@@ -3423,8 +3423,7 @@ public class ServiceImportBusinessLogic {
             createNewResourceToOldResource(newResource, oldResource, user);
             Either<Resource, StorageOperationStatus> overrideResource = toscaOperationFacade.overrideComponent(newResource, oldResource);
             if (overrideResource.isRight()) {
-                ResponseFormat responseFormat = new ResponseFormat();
-                serviceBusinessLogic.throwComponentException(responseFormat);
+                throw new ByActionStatusComponentException(ActionStatus.GENERAL_ERROR);
             }
             log.debug("Resource updated successfully!!!");
             resourcePair = new ImmutablePair<>(overrideResource.left().value(), ActionStatus.OK);

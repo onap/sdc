@@ -36,6 +36,10 @@ Modifications copyright (c) 2018 Nokia
   <properties>
   </properties>
   <dependencies>
+    <dependency>
+      <groupId>jakarta.annotation</groupId>
+      <artifactId>jakarta.annotation-api</artifactId>
+    </dependency>
 
     <!-- Common of SDC -->
     <dependency>
