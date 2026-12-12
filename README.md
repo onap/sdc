@@ -42,7 +42,7 @@ The SDC repo is a monorepo with multiple modules. The naming of the modules does
 |------------------------------|---------------------------------|
 | sdc-be                       | catalog-be                      |
 | sdc-fe                       | catalog-fe                      |
-| sdc-cs                       | asdctool                        |
+| sdc-cs                       | asdctool-db                     |
 | sdc-onboarding-be            | openecomp-be                    |
 | sdc-helm-validator           | sdc-helm-validator ([repo](https://gerrit.onap.org/r/admin/repos/sdc/sdc-helm-validator))        |
 | sdc-wfd-be                   | sdc-workflow-designer ([repo](https://gerrit.onap.org/r/admin/repos/sdc/sdc-workflow-designer))     |
@@ -60,7 +60,8 @@ In order to do so just add this section to your global git.config file under the
 
 SDC is built from several projects while the parent "sdc" contains the main pom.xml for all of them:
 
-* asdctool          - set of utilities used for scheme creation and data migration in SDC
+* asdctool          - SDC maintenance utilities
+* asdctool-db       - database schema creation, conformance import and migration utilities
 * catalog-be        - backend code
 * catalog-fe        - frontend java code (servlet, proxy)
 * catalog-dao       - database layer

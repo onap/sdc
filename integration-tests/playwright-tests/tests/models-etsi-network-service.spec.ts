@@ -64,9 +64,7 @@ test.describe('Models: ETSI NFV network service', () => {
         expect(requirement.external, 'the backend should store mgmt_port.external_virtual_link as external').toBe(true);
         const vf = await models.certify(api, vfDraft);
 
-        await page.locator(SEL.homeBreadcrumb).click();
-        await page.locator('.w-sdc-dashboard-card-new').first().hover();
-        await page.locator('[data-tests-id="createServiceButton"]').click();
+        await gotoWorkspaceTab(page, { type: 'service', tab: 'general' });
         await expect(page.locator(SEL.name)).toBeVisible({ timeout: 30_000 });
         const serviceName = uniqueName('PwEtsiNfvNs');
         await page.locator(SEL.name).fill(serviceName);

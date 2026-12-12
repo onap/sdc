@@ -1,0 +1,55 @@
+<assembly xmlns="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.0 http://maven.apache.org/xsd/assembly-1.1.0.xsd">
+    <id>bin</id>
+    <baseDirectory>sdctool</baseDirectory>
+    <formats>
+        <format>tar</format>
+    </formats>
+    <files>
+        <file>
+            <source>${project.build.directory}/${project.artifactId}-${project.version}-init.jar</source>
+            <outputDirectory>./</outputDirectory>
+            <destName>asdctool-${project.version}-jar-with-dependencies.jar</destName>
+        </file>
+    </files>
+
+    <fileSets>
+        <fileSet>
+            <directory>../asdctool/src/main/resources/scripts</directory>
+            <outputDirectory>scripts</outputDirectory>
+            <includes>
+                <include>baseOperation.sh</include>
+                <include>schemaCreation.sh</include>
+                <include>janusGraphSchemaCreation.sh</include>
+                <include>sdcSchemaFileImport.sh</include>
+                <include>sdc-migration.sh</include>
+                <include>upgradePostMigration1710.sh</include>
+            </includes>
+        </fileSet>
+        <fileSet>
+            <directory>../asdctool/src/main/resources/config</directory>
+            <outputDirectory>config</outputDirectory>
+        </fileSet>
+        <fileSet>
+            <directory>../catalog-be/src/main/resources/import/tosca</directory>
+            <outputDirectory>tosca</outputDirectory>
+        </fileSet>
+        <fileSet>
+            <directory>${project.parent.basedir}/openecomp-be/tools</directory>
+            <outputDirectory>tools</outputDirectory>
+            <excludes>
+                <!-- swagger-ui is a browser UI, not needed at init time -->
+                <exclude>swagger-ui/**</exclude>
+                <!-- zusammen-tools source and Maven build artifacts are not needed at runtime -->
+                <exclude>zusammen-tools/src/**</exclude>
+                <exclude>zusammen-tools/target/**</exclude>
+                <exclude>zusammen-tools/pom.xml</exclude>
+                <!-- migration and scripts dirs under tools are not referenced by startup -->
+                <exclude>migration/**</exclude>
+                <exclude>scripts/**</exclude>
+                <exclude>test.push/**</exclude>
+            </excludes>
+        </fileSet>
+    </fileSets>
+</assembly>

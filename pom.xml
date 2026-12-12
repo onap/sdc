@@ -934,6 +934,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -957,6 +958,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -988,6 +990,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -1021,6 +1024,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -1048,6 +1052,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -1076,6 +1081,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>sdc-os-chef</module>
         <module>utils/webseal-simulator</module>
@@ -1112,6 +1118,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <swagger.skip>true</swagger.skip>
       </properties>
       <modules>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>sdc-os-chef</module>
       </modules>
@@ -1213,6 +1220,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>
@@ -1240,6 +1248,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <module>catalog-model</module>
         <module>catalog-be</module>
         <module>catalog-be-plugins</module>
+        <module>asdctool-db</module>
         <module>asdctool</module>
         <module>catalog-ui</module>
         <module>catalog-fe</module>

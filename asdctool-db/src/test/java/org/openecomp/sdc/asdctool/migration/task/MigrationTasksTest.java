@@ -20,6 +20,8 @@
 
 package org.openecomp.sdc.asdctool.migration.task;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -29,9 +31,12 @@ import org.apache.commons.lang.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.openecomp.sdc.asdctool.migration.core.DBVersion;
+import org.openecomp.sdc.asdctool.migration.core.task.IMigrationStage;
 import org.openecomp.sdc.asdctool.migration.core.task.Migration;
 import org.openecomp.sdc.asdctool.migration.scanner.ClassScanner;
+import org.openecomp.sdc.asdctool.migration.tasks.TestMigrationStages;
 
 public class MigrationTasksTest {
 
@@ -40,8 +45,23 @@ public class MigrationTasksTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        ClassScanner classScanner = new ClassScanner();
-        migrations = classScanner.getAllClassesOfType(MIGRATIONS_BASE_PACKAGE, Migration.class);
+        Path productionClasses = Path.of(Migration.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        migrations = new ClassScanner().getAllClassesOfType(productionClasses, MIGRATIONS_BASE_PACKAGE, Migration.class);
+    }
+
+    @Test
+    void scansOnlyTheSelectedClassesDirectory(@TempDir Path classesRoot) throws Exception {
+        var scanner = new ClassScanner();
+        String resource = TestMigrationStages.After.class.getName().replace('.', '/') + ".class";
+        Path destination = classesRoot.resolve(resource);
+        Files.createDirectories(destination.getParent());
+        try (var bytecode = TestMigrationStages.After.class.getResourceAsStream("/" + resource)) {
+            Files.copy(bytecode, destination);
+        }
+
+        // The test classpath supplies both fixture stages, but this root contains only the post-migration.
+        var stages = scanner.getAllClassesOfType(classesRoot, MIGRATIONS_BASE_PACKAGE, IMigrationStage.class);
+        Assertions.assertEquals(List.of(TestMigrationStages.After.class), stages.stream().map(Object::getClass).toList());
     }
 
     @Test
