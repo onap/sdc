@@ -1,21 +1,11 @@
-# sdc-cs
+# SDC maintenance tools
 
-This maven module is named `asdctool` but it's deployed service is called [sdc-cs](https://git.onap.org/oom/tree/kubernetes/sdc/components/sdc-cs).
+The `asdctool` module packages the full set of maintenance utilities. The `asdctool-db` module builds the Cassandra init image used by [sdc-cs](https://git.onap.org/oom/tree/kubernetes/sdc/components/sdc-cs).
 
-## Build images
+## Build the Cassandra init image
 
-You can run `mvn clean install -P docker -Dcheckstyle.skip -DskipTests` to build the `sdc-cassandra-init` image.
+Run this command from the repository root to build `sdc-cassandra-init` and its required modules.
 
 ```sh
-$ mvn clean install -P docker -Dcheckstyle.skip -DskipTests
-...
-[INFO] DOCKER> Tagging image onap/sdc-cassandra-init:latest successful!
-[INFO] DOCKER> Tagging image onap/sdc-cassandra-init:1.14-STAGING-latest successful!
-[INFO] DOCKER> Tagging image onap/sdc-cassandra-init:1.14-20250304T084735Z successful!
-[INFO] ------------------------------------------------------------------------
-[INFO] BUILD SUCCESS
-[INFO] ------------------------------------------------------------------------
-[INFO] Total time:  06:12 min
-[INFO] Finished at: 2025-03-04T09:53:47+01:00
-[INFO] ------------------------------------------------------------------------
+mvn -pl asdctool-db -am install -Pdocker -DskipTests
 ```
