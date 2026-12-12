@@ -20,22 +20,23 @@
 
 package org.openecomp.sdc.asdctool.configuration;
 
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ConfigurationUploaderTest {
 
-	@Test
-	void testUploadConfigurationFiles() {
-		final var appConfigDir = "src/main/resources/config/";
+    @Test
+    void testUploadConfigurationFiles(@TempDir Path appConfigDir) throws IOException {
+        Files.writeString(appConfigDir.resolve("configuration.yaml"), "artifactGeneratorConfig: Artifact-Generator.properties");
 
-		//when
-		ConfigurationUploader.uploadConfigurationFiles(appConfigDir);
+        ConfigurationUploader.uploadConfigurationFiles(appConfigDir.toString());
 
-		//then
-		assertEquals(appConfigDir, System.getProperty("config.home"));
-		assertEquals(appConfigDir + "Artifact-Generator.properties", System.getProperty("artifactgenerator.config"));
-	}
+        assertEquals(appConfigDir.toString(), System.getProperty("config.home"));
+        assertEquals(appConfigDir.resolve("Artifact-Generator.properties").toString(), System.getProperty("artifactgenerator.config"));
+    }
 }
