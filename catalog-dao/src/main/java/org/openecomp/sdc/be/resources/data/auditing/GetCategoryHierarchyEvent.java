@@ -19,11 +19,14 @@
  */
 package org.openecomp.sdc.be.resources.data.auditing;
 
-import com.datastax.driver.core.utils.UUIDs;
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.core.uuid.Uuids;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimeZone;
@@ -37,31 +40,29 @@ import org.openecomp.sdc.common.datastructure.AuditingFieldsKey;
 @Getter
 @Setter
 @ToString
-@Table(keyspace = AuditingTypesConstants.AUDIT_KEYSPACE, name = AuditingTypesConstants.GET_CATEGORY_HIERARCHY_EVENT_TYPE)
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName(AuditingTypesConstants.GET_CATEGORY_HIERARCHY_EVENT_TYPE)
 public class GetCategoryHierarchyEvent extends AuditingGenericEvent {
 
     @PartitionKey
     protected UUID timebaseduuid;
     @ClusteringColumn()
-    // @Column(name="timestamp")
+    // @CqlName("timestamp")
     protected Date timestamp1;
-    @Column(name = "request_id")
+    @CqlName("request_id")
     protected String requestId;
-    @Column
     protected String action;
-    @Column
     protected String status;
-    @Column(name = "description")
+    @CqlName("description")
     protected String desc;
-    @Column
     private String modifier;
-    @Column
     private String details;
 
     //Required to be public as it is used by Cassandra driver on get operation
     public GetCategoryHierarchyEvent() {
         timestamp1 = new Date();
-        timebaseduuid = UUIDs.timeBased();
+        timebaseduuid = Uuids.timeBased();
     }
 
     public GetCategoryHierarchyEvent(String action, CommonAuditData commonAuditData, String modifier, String details) {

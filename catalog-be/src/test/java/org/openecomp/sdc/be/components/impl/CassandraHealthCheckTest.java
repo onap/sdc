@@ -20,6 +20,7 @@
 
 package org.openecomp.sdc.be.components.impl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -28,11 +29,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.datastax.driver.core.Host;
-import com.datastax.driver.core.Metadata;
-import com.datastax.driver.core.Session;
-import java.util.LinkedHashSet;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.metadata.Metadata;
+import com.datastax.oss.driver.api.core.metadata.Node;
+import com.datastax.oss.driver.api.core.metadata.NodeState;
+import com.datastax.oss.driver.api.core.metadata.schema.KeyspaceMetadata;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,20 +51,29 @@ class CassandraHealthCheckTest {
     private static final String LOCAL_DATA_CENTER = "dc1";
 
     private SdcSchemaUtils sdcSchemaUtils;
-    private Session session;
+    private CqlSession session;
     private CassandraHealthCheck cassandraHealthCheck;
 
     @BeforeEach
     void setUp() {
         sdcSchemaUtils = mock(SdcSchemaUtils.class);
-        session = mock(Session.class);
+        session = mock(CqlSession.class);
         when(sdcSchemaUtils.connectAsync()).thenReturn(CompletableFuture.completedFuture(session));
         final Metadata metadata = metadataWithHosts(true, true, true);
-        when(sdcSchemaUtils.getMetadata()).thenReturn(metadata);
-        cassandraHealthCheck = new CassandraHealthCheck();
-        ReflectionTestUtils.setField(cassandraHealthCheck, "sdcSchemaUtils", sdcSchemaUtils);
+        when(session.getMetadata()).thenReturn(metadata);
+        cassandraHealthCheck = new CassandraHealthCheck(sdcSchemaUtils);
         ReflectionTestUtils.setField(cassandraHealthCheck, "localDataCenterName", LOCAL_DATA_CENTER);
-        ReflectionTestUtils.setField(cassandraHealthCheck, "HC_FormulaNumber", 1);
+        ReflectionTestUtils.setField(cassandraHealthCheck, "sdcKeyspaces", Set.of("sdcaudit"));
+    }
+
+    @Test
+    void findsTheCurrentOrLegacyJanusGraphKeyspaceProperty() {
+        var properties = new Properties();
+        properties.setProperty("storage.cassandra.keyspace", "legacy");
+        assertEquals("legacy", CassandraHealthCheck.graphKeyspace(properties));
+
+        properties.setProperty("storage.cql.keyspace", "graph");
+        assertEquals("graph", CassandraHealthCheck.graphKeyspace(properties));
     }
 
     @Test
@@ -73,7 +89,11 @@ class CassandraHealthCheckTest {
     @Test
     void sessionIsReopenedWhenItWasClosed() {
         assertTrue(cassandraHealthCheck.getCassandraStatus());
+        var replacement = mock(CqlSession.class);
+        var metadata = metadataWithHosts(true, true, true);
+        when(replacement.getMetadata()).thenReturn(metadata);
         when(session.isClosed()).thenReturn(true);
+        when(sdcSchemaUtils.connectAsync()).thenReturn(CompletableFuture.completedFuture(replacement));
 
         assertTrue(cassandraHealthCheck.getCassandraStatus());
 
@@ -82,7 +102,7 @@ class CassandraHealthCheckTest {
 
     @Test
     void statusIsDownWhenSessionCannotBeOpened() {
-        when(sdcSchemaUtils.connectAsync()).thenReturn(null);
+        when(sdcSchemaUtils.connectAsync()).thenReturn(CompletableFuture.failedFuture(new IllegalStateException("no host available")));
 
         assertFalse(cassandraHealthCheck.getCassandraStatus());
     }
@@ -100,7 +120,7 @@ class CassandraHealthCheckTest {
 
     @Test
     void aSessionThatOpensLateIsPickedUpOnTheNextCheck() {
-        final CompletableFuture<Session> pending = new CompletableFuture<>();
+        final CompletableFuture<CqlSession> pending = new CompletableFuture<>();
         when(sdcSchemaUtils.connectAsync()).thenReturn(pending);
         cassandraHealthCheck.sessionTimeoutMillis = 50;
         assertFalse(cassandraHealthCheck.getCassandraStatus());
@@ -112,7 +132,7 @@ class CassandraHealthCheckTest {
 
     @Test
     void aFailedSessionIsRequestedAgainOnTheNextCheck() {
-        final CompletableFuture<Session> failed = new CompletableFuture<>();
+        final CompletableFuture<CqlSession> failed = new CompletableFuture<>();
         failed.completeExceptionally(new IllegalStateException("no host available"));
         when(sdcSchemaUtils.connectAsync()).thenReturn(failed, CompletableFuture.completedFuture(session));
 
@@ -123,7 +143,7 @@ class CassandraHealthCheckTest {
     @Test
     void statusIsDownWhenMoreLocalNodesAreDownThanTheFormulaAllows() {
         final Metadata metadata = metadataWithHosts(true, false, false);
-        when(sdcSchemaUtils.getMetadata()).thenReturn(metadata);
+        when(session.getMetadata()).thenReturn(metadata);
 
         assertFalse(cassandraHealthCheck.getCassandraStatus());
     }
@@ -131,7 +151,7 @@ class CassandraHealthCheckTest {
     @Test
     void statusIsUpWhenFewerLocalNodesAreDownThanTheFormulaAllows() {
         final Metadata metadata = metadataWithHosts(true, true, false);
-        when(sdcSchemaUtils.getMetadata()).thenReturn(metadata);
+        when(session.getMetadata()).thenReturn(metadata);
 
         assertTrue(cassandraHealthCheck.getCassandraStatus());
     }
@@ -151,19 +171,37 @@ class CassandraHealthCheckTest {
         cassandraHealthCheck.closeClient();
 
         verify(session).close();
-        verify(sdcSchemaUtils).closeCluster();
+    }
+
+    @Test
+    void closesASessionThatCompletesAfterShutdown() {
+        var pending = new CompletableFuture<CqlSession>();
+        when(sdcSchemaUtils.connectAsync()).thenReturn(pending);
+        cassandraHealthCheck.sessionTimeoutMillis = 50;
+        assertFalse(cassandraHealthCheck.getCassandraStatus());
+
+        cassandraHealthCheck.closeClient();
+        pending.complete(session);
+
+        verify(session).closeAsync();
+        assertFalse(cassandraHealthCheck.getCassandraStatus());
     }
 
     private Metadata metadataWithHosts(final boolean... hostsUp) {
-        final Set<Host> hosts = new LinkedHashSet<>();
-        for (final boolean up : hostsUp) {
-            final Host host = mock(Host.class);
+        var hosts = new HashMap<UUID, Node>();
+        for (boolean up : hostsUp) {
+            var host = mock(Node.class);
             when(host.getDatacenter()).thenReturn(LOCAL_DATA_CENTER);
-            when(host.isUp()).thenReturn(up);
-            hosts.add(host);
+            when(host.getState()).thenReturn(up ? NodeState.UP : NodeState.DOWN);
+            hosts.put(UUID.randomUUID(), host);
         }
-        final Metadata metadata = mock(Metadata.class);
-        when(metadata.getAllHosts()).thenReturn(hosts);
+        var keyspace = mock(KeyspaceMetadata.class);
+        var name = CqlIdentifier.fromCql("sdcaudit");
+        when(keyspace.getName()).thenReturn(name);
+        when(keyspace.getReplication()).thenReturn(Map.of(LOCAL_DATA_CENTER, "3"));
+        var metadata = mock(Metadata.class);
+        when(metadata.getNodes()).thenReturn(hosts);
+        when(metadata.getKeyspaces()).thenReturn(Map.of(name, keyspace));
         return metadata;
     }
 }

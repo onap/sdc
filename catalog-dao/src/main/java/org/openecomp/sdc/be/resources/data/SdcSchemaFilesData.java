@@ -19,11 +19,14 @@
  */
 package org.openecomp.sdc.be.resources.data;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
-import com.datastax.driver.mapping.annotations.Transient;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.annotations.Transient;
 import java.nio.ByteBuffer;
 import java.util.Date;
 import lombok.AccessLevel;
@@ -34,24 +37,26 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "sdcartifact", name = "sdcschemafiles")
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName("sdcschemafiles")
 public class SdcSchemaFilesData {
 
     @PartitionKey(0)
-    @Column(name = "sdcreleasenum")
+    @CqlName("sdcreleasenum")
     private String sdcReleaseNum;
     @ClusteringColumn
-    @Column(name = "timestamp")
+    @CqlName("timestamp")
     private Date timestamp;
     @PartitionKey(1)
-    @Column(name = "conformanceLevel")
+    @CqlName("conformancelevel")
     private String conformanceLevel;
-    @Column(name = "fileName")
+    @CqlName("filename")
     private String fileName;
-    @Column(name = "payload")
+    @CqlName("payload")
     @Setter(AccessLevel.NONE)
     private ByteBuffer payload;
-    @Column(name = "checksum")
+    @CqlName("checksum")
     private String checksum;
 
     public SdcSchemaFilesData(String sdcReleaseNum, Date timestamp, String conformanceLevel, String fileName, byte[] payload, String checksum) {
@@ -73,7 +78,12 @@ public class SdcSchemaFilesData {
 
     @Transient
     public byte[] getPayloadAsArray() {
-        return payload != null ? payload.array() : null;
+        if (payload == null) {
+            return null;
+        }
+        var bytes = new byte[payload.remaining()];
+        payload.duplicate().get(bytes);
+        return bytes;
     }
 
     public void setPayloadAsArray(byte[] payload) {

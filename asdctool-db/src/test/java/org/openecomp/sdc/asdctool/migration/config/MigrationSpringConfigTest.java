@@ -21,23 +21,23 @@
 package org.openecomp.sdc.asdctool.migration.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.MappingManager;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.core.CqlSession;
 import fj.data.Either;
 import java.util.List;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.jupiter.api.Test;
-import org.openecomp.sdc.asdctool.migration.dao.MigrationTasksAccessor;
 import org.openecomp.sdc.asdctool.migration.resolver.MigrationResolver;
 import org.openecomp.sdc.asdctool.migration.tasks.TestMigrationStages;
 import org.openecomp.sdc.be.dao.cassandra.CassandraClient;
-import org.openecomp.sdc.be.resources.data.MigrationTaskEntry;
+import org.openecomp.sdc.be.dao.cassandra.CatalogMapper;
+import org.openecomp.sdc.be.dao.cassandra.CatalogMapperBuilder;
+import org.openecomp.sdc.be.dao.cassandra.MigrationTasksAccessor;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class MigrationSpringConfigTest {
@@ -45,10 +45,8 @@ class MigrationSpringConfigTest {
     @Test
     void discoversMigrationStagesInExecutionOrder() {
         var cassandraClient = mock(CassandraClient.class);
-        var mappingManager = mock(MappingManager.class);
+        var mapper = mock(CatalogMapper.class);
         var accessor = mock(MigrationTasksAccessor.class);
-        @SuppressWarnings("unchecked")
-        Mapper<MigrationTaskEntry> mapper = mock(Mapper.class);
         var majorVersion = mock(Row.class);
         var majorVersions = mock(ResultSet.class);
 
@@ -56,12 +54,12 @@ class MigrationSpringConfigTest {
         when(majorVersions.all()).thenReturn(List.of(majorVersion));
         when(accessor.getLatestMajorVersion()).thenReturn(majorVersions);
         when(accessor.getLatestMinorVersion(1708L)).thenReturn(mock(ResultSet.class));
-        when(mappingManager.createAccessor(MigrationTasksAccessor.class)).thenReturn(accessor);
-        when(mappingManager.mapper(MigrationTaskEntry.class)).thenReturn(mapper);
+        when(mapper.migrationTasks(any())).thenReturn(accessor);
         when(cassandraClient.isConnected()).thenReturn(true);
-        when(cassandraClient.connect("sdcrepository")).thenReturn(Either.left(ImmutablePair.of(mock(Session.class), mappingManager)));
+        when(cassandraClient.connect("sdcrepository")).thenReturn(Either.left(mock(CqlSession.class)));
 
-        try (var context = new AnnotationConfigApplicationContext()) {
+        try (var context = new AnnotationConfigApplicationContext();
+            var builders = mockConstruction(CatalogMapperBuilder.class, (builder, info) -> when(builder.build()).thenReturn(mapper))) {
             context.register(MigrationSpringConfig.class);
             context.addBeanFactoryPostProcessor(factory -> factory.registerSingleton("cassandra-client", cassandraClient));
             context.refresh();

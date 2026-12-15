@@ -21,179 +21,44 @@
  */
 package org.openecomp.sdc.be.dao.cassandra.schema;
 
-import com.datastax.driver.core.Cluster;
-import com.datastax.driver.core.Metadata;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.core.SocketOptions;
-import com.datastax.driver.core.policies.DCAwareRoundRobinPolicy;
-import com.datastax.driver.core.policies.LoadBalancingPolicy;
-import com.datastax.driver.core.policies.TokenAwarePolicy;
-import java.util.List;
-import java.util.concurrent.Future;
+import com.datastax.oss.driver.api.core.CqlSession;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Supplier;
-import org.openecomp.sdc.be.config.Configuration;
-import org.openecomp.sdc.be.config.ConfigurationManager;
+import org.openecomp.sdc.be.dao.cassandra.CassandraSessionFactory;
 import org.openecomp.sdc.common.log.wrappers.Logger;
 
 public class SdcSchemaUtils {
 
-    private static Logger log = Logger.getLogger(SdcSchemaUtils.class.getName());
-    private Cluster cluster;
-    private boolean isConnected;
+    private static final Logger LOGGER = Logger.getLogger(SdcSchemaUtils.class.getName());
 
-    public SdcSchemaUtils() {
-        super();
-        try {
-            isConnected = false;
-            cluster = createCluster();
-            isConnected = true;
-        } catch (Exception e) {
-            log.info("** CassandraClient isn't connected. error is", e);
-        }
-        log.info("** cluster created");
+    public CqlSession createSession() {
+        return CassandraSessionFactory.fromConfiguration().createSession();
     }
 
-    /**
-     * the method creates the cluster object using the supplied cassandra nodes in the configuration
-     *
-     * @return cluster object our null in case of an invalid configuration
-     */
-    public Cluster createCluster() {
-        final Configuration.CassandrConfig config = getCassandraConfig();
-        List<String> nodes = config.getCassandraHosts();
-        Integer cassandraPort = config.getCassandraPort();
-        if (nodes == null || cassandraPort == null) {
-            log.info("No nodes or port were supplied in configuration.");
-            return null;
-        }
-        log.info("Connecting to node: {} port: {}.", nodes, cassandraPort);
-        Cluster.Builder clusterBuilder = Cluster.builder();
-        nodes.forEach(node -> clusterBuilder.addContactPoint(node).withPort(cassandraPort));
-        log.info("Connection timeout in seconds : {}", config.getMaxWaitSeconds());
-        clusterBuilder.withMaxSchemaAgreementWaitSeconds(config.getMaxWaitSeconds());
-        setSocketOptions(clusterBuilder, config);
-        if (!enableAuthentication(clusterBuilder, config)) {
-            return null;
-        }
-        if (!enableSsl(clusterBuilder, config)) {
-            return null;
-        }
-        setLocalDc(clusterBuilder, config);
-        return clusterBuilder.build();
-    }
-
-    /**
-     * @return the pending session, or null if there is no cluster
-     */
-    public Future<Session> connectAsync() {
-        if (cluster != null) {
-            try {
-                return cluster.connectAsync();
-            } catch (Throwable e) {
-                log.debug("Failed to connect cluster, error :", e);
-            }
-        }
-        return null;
-    }
-
-    public Metadata getMetadata() {
-        if (cluster != null) {
-            return cluster.getMetadata();
-        }
-        return null;
-    }
-
-    private void setLocalDc(Cluster.Builder clusterBuilder, Configuration.CassandrConfig config) {
-        String localDataCenter = config.getLocalDataCenter();
-        if (localDataCenter != null) {
-            log.info("localDatacenter was provided, setting Cassndra clint to use datacenter: {} as local.", localDataCenter);
-            LoadBalancingPolicy tokenAwarePolicy = new TokenAwarePolicy(DCAwareRoundRobinPolicy.builder().withLocalDc(localDataCenter).build());
-            clusterBuilder.withLoadBalancingPolicy(tokenAwarePolicy);
-        } else {
-            log.info(
-                "localDatacenter was provided,  the driver will use the datacenter of the first contact point that was reached at initialization");
-        }
-    }
-
-    private boolean enableSsl(Cluster.Builder clusterBuilder, Configuration.CassandrConfig config) {
-        boolean ssl = config.isSsl();
-        if (ssl) {
-            String truststorePath = config.getTruststorePath();
-            String truststorePassword = config.getTruststorePassword();
-            if (truststorePath == null || truststorePassword == null) {
-                log.error("ssl is enabled but truststorePath or truststorePassword were not supplied.");
-                return false;
-            } else {
-                System.setProperty("javax.net.ssl.trustStore", truststorePath);
-                System.setProperty("javax.net.ssl.trustStorePassword", truststorePassword);
-                clusterBuilder.withSSL();
-            }
-        }
-        return true;
-    }
-
-    private void setSocketOptions(Cluster.Builder clusterBuilder, Configuration.CassandrConfig config) {
-        SocketOptions socketOptions = new SocketOptions();
-        Integer socketConnectTimeout = config.getSocketConnectTimeout();
-        if (socketConnectTimeout != null) {
-            log.info("SocketConnectTimeout was provided, setting Cassandra client to use SocketConnectTimeout: {} .", socketConnectTimeout);
-            socketOptions.setConnectTimeoutMillis(socketConnectTimeout);
-        }
-        Integer socketReadTimeout = config.getSocketReadTimeout();
-        if (socketReadTimeout != null) {
-            log.info("SocketReadTimeout was provided, setting Cassandra client to use SocketReadTimeout: {} .", socketReadTimeout);
-            socketOptions.setReadTimeoutMillis(socketReadTimeout);
-        }
-        clusterBuilder.withSocketOptions(socketOptions);
-    }
-
-    private boolean enableAuthentication(Cluster.Builder clusterBuilder, Configuration.CassandrConfig config) {
-        boolean authenticate = config.isAuthenticate();
-        if (authenticate) {
-            String username = config.getUsername();
-            String password = config.getPassword();
-            if (username == null || password == null) {
-                log.error("authentication is enabled but username or password were not supplied.");
-                return false;
-            } else {
-                clusterBuilder.withCredentials(username, password);
-            }
-        }
-        return true;
+    public CompletableFuture<CqlSession> connectAsync() {
+        // Session construction resolves the configured hostnames before the driver starts connecting.
+        return CompletableFuture.supplyAsync(() -> CassandraSessionFactory.fromConfiguration().createSessionAsync())
+            .thenCompose(Function.identity());
     }
 
     public boolean executeStatement(String statement) {
-        return executeStatement(this::createCluster, statement);
+        return executeStatements(statement);
     }
 
     public boolean executeStatements(String... statements) {
-        return executeStatements(this::createCluster, statements);
+        return executeStatements(this::createSession, statements);
     }
 
-    boolean executeStatement(Supplier<Cluster> clusterSupplier, String statement) {
-        return executeStatements(clusterSupplier, statement);
-    }
-
-    boolean executeStatements(Supplier<Cluster> clusterSupplier, String... statements) {
-        try (Cluster cluster = clusterSupplier.get(); Session session = cluster.connect()) {
+    boolean executeStatements(Supplier<CqlSession> sessionSupplier, String... statements) {
+        try (CqlSession session = sessionSupplier.get()) {
             for (String statement : statements) {
                 session.execute(statement);
             }
             return true;
         } catch (RuntimeException e) {
-            log.error("could not execute statements", e);
+            LOGGER.error("Could not execute Cassandra schema statements", e);
+            return false;
         }
-        return false;
-    }
-
-    Configuration.CassandrConfig getCassandraConfig() {
-        return ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig();
-    }
-
-    public void closeCluster() {
-        if (isConnected) {
-            cluster.close();
-        }
-        log.info("** CassandraClient cluster closed");
     }
 }
