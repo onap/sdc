@@ -560,7 +560,7 @@ class VendorSoftwareProductManagerImplTest {
     @Test
     void getTranslatedFileReturnsThePackageWithoutWritingAFile() {
         final PackageInfo packageInfo = new PackageInfo(VSP_ID, VERSION10);
-        packageInfo.setTranslatedFile(ByteBuffer.wrap("csar".getBytes()));
+        packageInfo.setTranslatedFile(ByteBuffer.wrap("__csar__".getBytes(), 2, 4).asReadOnlyBuffer());
         doReturn(packageInfo).when(packageInfoDao).get(any(PackageInfo.class));
 
         final Pair<String, byte[]> translatedFile = vendorSoftwareProductManager.getTranslatedFile(VSP_ID, VERSION10);

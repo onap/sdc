@@ -15,9 +15,6 @@
  */
 package org.openecomp.core.tools.store.zusammen.datatypes;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,20 +27,11 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "healing")
 public class HealingEntity {
 
-    @Column(name = "space")
-    @PartitionKey(0)
     private String space;
-    @Column(name = "item_id")
-    @PartitionKey(1)
     private String itemId;
-    @Column(name = "version_id")
-    @PartitionKey(2)
     private String versionId;
-    @Column(name = "healing_needed")
     private boolean healingFlag;
-    @Column(name = "old_version")
     private String oldVersion;
 }

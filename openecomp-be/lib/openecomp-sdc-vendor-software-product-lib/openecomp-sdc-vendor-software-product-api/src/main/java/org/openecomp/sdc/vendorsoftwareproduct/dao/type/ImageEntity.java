@@ -19,11 +19,6 @@
  */
 package org.openecomp.sdc.vendorsoftwareproduct.dao.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -38,25 +33,15 @@ import org.openecomp.sdc.versioning.dao.types.Version;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "vsp_component_image")
 public class ImageEntity implements CompositionEntity {
 
     private static final String ENTITY_TYPE = "Vendor Software Product Component Image";
-    @PartitionKey
-    @Column(name = "vsp_id")
     private String vspId;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @ClusteringColumn
-    @Column(name = "component_id")
     private String componentId;
-    @ClusteringColumn(value = 1)
-    @Column(name = "image_id")
     private String id;
-    @Column(name = "composition_data")
     private String compositionData;
-    @Column(name = "questionnaire_data")
     private String questionnaireData;
 
     /**

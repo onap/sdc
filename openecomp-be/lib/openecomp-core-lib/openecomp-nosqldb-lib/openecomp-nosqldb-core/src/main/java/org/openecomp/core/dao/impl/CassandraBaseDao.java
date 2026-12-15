@@ -19,32 +19,19 @@
  */
 package org.openecomp.core.dao.impl;
 
-import com.datastax.driver.mapping.Mapper;
 import org.openecomp.core.dao.BaseDao;
 
 public abstract class CassandraBaseDao<T> implements BaseDao<T> {
 
-    protected abstract Mapper<T> getMapper();
-
-    protected abstract Object[] getKeys(T entity);
+    protected abstract void save(T entity);
 
     @Override
     public void create(T entity) {
-        getMapper().save(entity);
+        save(entity);
     }
 
     @Override
     public void update(T entity) {
-        getMapper().save(entity);
-    }
-
-    @Override
-    public T get(T entity) {
-        return getMapper().get(getKeys(entity));
-    }
-
-    @Override
-    public void delete(T entity) {
-        getMapper().delete(entity);
+        save(entity);
     }
 }

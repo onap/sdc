@@ -15,10 +15,12 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
-import com.datastax.driver.mapping.annotations.QueryParameters;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.StatementAttributes;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.core.tools.store.zusammen.datatypes.VersionElementsEntity;
@@ -26,17 +28,25 @@ import org.openecomp.core.tools.store.zusammen.datatypes.VersionElementsEntity;
 public class VersionElementsCassandraLoader {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static VersionElementsAccessor accessor = noSqlDb.getMappingManager().createAccessor(VersionElementsAccessor.class);
+    private static VersionElementsAccessor accessor =
+        new VersionElementsCassandraLoader_VersionElementsAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
-    public Result<VersionElementsEntity> listVersionElementsByPK(String space, String itemId, String versionId) {
+    public PagingIterable<VersionElementsEntity> listVersionElementsByPK(String space, String itemId, String versionId) {
         return accessor.getByPK(space, itemId, versionId);
     }
 
-    @Accessor
+    @Mapper
+    interface VersionElementsAccessorMapper {
+
+        @DaoFactory
+        VersionElementsAccessor dao();
+    }
+
+    @Dao
     interface VersionElementsAccessor {
 
-        @Query("SELECT space, item_id, version_id, revision_id, element_ids FROM zusammen_dox.version_elements WHERE space=? and item_id=? and version_id=?")
-        @QueryParameters(fetchSize = 400)
-        Result<VersionElementsEntity> getByPK(String space, String itemId, String versionId);
+        @Query("SELECT space, item_id, version_id, revision_id, element_ids FROM zusammen_dox.version_elements WHERE space=:space and item_id=:itemId and version_id=:versionId")
+        @StatementAttributes(pageSize = 400)
+        PagingIterable<VersionElementsEntity> getByPK(String space, String itemId, String versionId);
     }
 }

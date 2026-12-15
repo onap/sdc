@@ -19,11 +19,6 @@
  */
 package org.openecomp.sdc.vendorlicense.dao.types;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Computed;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import java.util.Objects;
 import lombok.Getter;
 import lombok.Setter;
@@ -32,24 +27,17 @@ import org.openecomp.sdc.versioning.dao.types.VersionableEntity;
 
 @Getter
 @Setter
-@Table(keyspace = "dox", name = "vendor_license_model")
 public class VendorLicenseModelEntity implements VersionableEntity {
 
     public static final String ENTITY_TYPE = "Vendor License Model";
-    @PartitionKey
-    @Column(name = "vlm_id")
     private String id;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @Column(name = "vendor_name")
     private String vendorName;
     private String description;
     private String oldVersion;
     private String tenant;
-    @Column(name = "icon")
     private String iconRef;
-    @Computed("writetime(vendor_name)")
     private Long writetimeMicroSeconds;
 
     /**
