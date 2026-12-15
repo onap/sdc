@@ -2437,8 +2437,9 @@ public class ArtifactsBusinessLogicTest extends BaseBusinessLogicMock {
         ArtifactDefinition artifactDefinition = new ArtifactDefinition();
         artifactDefinition.setEsId("esId");
 
+        final byte[] payload = "test".getBytes();
         DAOArtifactData esArtifactData = new DAOArtifactData();
-        esArtifactData.setDataAsArray("test".getBytes());
+        esArtifactData.setDataAsArray(payload);
 
         artifactDefinition.setArtifactName(artifactName);
         Map<String, ArtifactDefinition> artifacts = new HashMap<>();
@@ -2452,7 +2453,7 @@ public class ArtifactsBusinessLogicTest extends BaseBusinessLogicMock {
         when(artifactCassandraDao.getArtifact(any())).thenReturn(Either.left(esArtifactData));
 
         byte[] result = artifactBL.downloadRsrcArtifactByNames(serviceName, version, resourceName, version, artifactName);
-        Assert.assertEquals(esArtifactData.getDataAsArray(), result);
+        assertArrayEquals(payload, result);
     }
 
     private ArtifactsBusinessLogic getTestSubject() {

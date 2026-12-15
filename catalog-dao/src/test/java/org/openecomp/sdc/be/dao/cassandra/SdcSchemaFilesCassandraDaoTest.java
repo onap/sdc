@@ -20,14 +20,13 @@
 
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
+import com.datastax.oss.driver.api.core.CqlSession;
 import fj.data.Either;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.openecomp.sdc.be.resources.data.SdcSchemaFilesData;
@@ -40,6 +39,7 @@ import static org.junit.Assert.assertTrue;
 public class SdcSchemaFilesCassandraDaoTest {
 
 	@InjectMocks
+	@Spy
 	SdcSchemaFilesCassandraDao testSubject;
 
 	@Mock
@@ -57,10 +57,10 @@ public class SdcSchemaFilesCassandraDaoTest {
 		testSubject.init();
 
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		testSubject.init();
 	}
@@ -72,7 +72,7 @@ public class SdcSchemaFilesCassandraDaoTest {
 		testSubject.init();
 
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either
+		Either<CqlSession, CassandraOperationStatus> value = Either
 				.right(CassandraOperationStatus.CLUSTER_NOT_CONNECTED);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		try {
@@ -97,7 +97,7 @@ public class SdcSchemaFilesCassandraDaoTest {
 		Either<SdcSchemaFilesData, CassandraOperationStatus> result;
 
 		// default test
-		result = testSubject.getSchemaFile(schemaFileId);
+		result = testSubject.getSchemaFile(schemaFileId, "conformance", new java.util.Date());
 	}
 	
 	@Test
@@ -106,7 +106,7 @@ public class SdcSchemaFilesCassandraDaoTest {
 		CassandraOperationStatus result;
 
 		// default test
-		result = testSubject.deleteSchemaFile(schemaFileId);
+		result = testSubject.deleteSchemaFile(schemaFileId, "conformance", new java.util.Date());
 	}
 	
 	@Test
@@ -127,10 +127,10 @@ public class SdcSchemaFilesCassandraDaoTest {
 		result = testSubject.deleteAllArtifacts();
 		
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		testSubject.init();
 		
