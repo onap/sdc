@@ -40,7 +40,6 @@ import javax.servlet.ServletResponse;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.Application;
 import org.glassfish.jersey.internal.inject.AbstractBinder;
 import org.glassfish.jersey.server.ResourceConfig;
@@ -58,7 +57,6 @@ import org.openecomp.sdc.fe.config.ConfigurationManager;
 class PortalServletTest extends JerseyTest {
 
     private static final HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
-    private static final HttpSession httpSession = Mockito.mock(HttpSession.class);
     private static final ServletContext servletContext = Mockito.mock(ServletContext.class);
     private static final ConfigurationManager configurationManager = Mockito.mock(ConfigurationManager.class);
     private static final Configuration configuration = Mockito.mock(Configuration.class);
@@ -70,8 +68,7 @@ class PortalServletTest extends JerseyTest {
     @BeforeAll
     public static void setUpTests() {
         when(request.getRequestDispatcher(Mockito.anyString())).thenReturn(rd);
-        when(request.getSession()).thenReturn(httpSession);
-        when(httpSession.getServletContext()).thenReturn(servletContext);
+        when(request.getServletContext()).thenReturn(servletContext);
         when(servletContext.getAttribute(Constants.CONFIGURATION_MANAGER_ATTR)).thenReturn(configurationManager);
         when(configurationManager.getConfiguration()).thenReturn(configuration);
         when(configuration.getAuthCookie()).thenReturn(cookieConfiguration);

@@ -3,6 +3,7 @@
  * SDC
  * ================================================================================
  * Copyright (C) 2019 AT&T Intellectual Property. All rights reserved.
+ * Modifications Copyright (C) 2026 Deutsche Telekom AG. All rights reserved.
  * ================================================================================
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,14 +40,20 @@ public class JettySSLUtils {
     private JettySSLUtils() {
     }
 
+    /**
+     * Reads the {@code jetty.sslContext.*} settings from {@code $JETTY_BASE/start.d/ssl.ini} where a deployment still
+     * mounts one, and otherwise from the system properties of the same names, which is how the SDC images get them.
+     */
     public static JettySslConfig getSSLConfig() {
-        Properties sslProperties = new Properties();
+        Properties sslProperties = new Properties(System.getProperties());
         String sslPropsPath = System.getenv("JETTY_BASE") + File.separator + "/start.d/ssl.ini";
         File sslPropsFile = new File(sslPropsPath);
-        try (FileInputStream fis = new FileInputStream(sslPropsFile)) {
-            sslProperties.load(fis);
-        } catch (IOException exception) {
-            LOGGER.error("Failed to read '{}'", sslPropsPath, exception);
+        if (sslPropsFile.isFile()) {
+            try (FileInputStream fis = new FileInputStream(sslPropsFile)) {
+                sslProperties.load(fis);
+            } catch (IOException exception) {
+                LOGGER.error("Failed to read '{}'", sslPropsPath, exception);
+            }
         }
         return new JettySslConfig(sslProperties);
     }
@@ -120,11 +127,7 @@ public class JettySSLUtils {
         }
 
         public Boolean getNeedClientAuth() {
-            if (sslProperties.containsKey("jetty.sslContext.needClientAuth")) {
-                return Boolean.valueOf(sslProperties.getProperty("jetty.sslContext.needClientAuth"));
-            } else {
-                return Boolean.FALSE;
-            }
+            return Boolean.valueOf(sslProperties.getProperty("jetty.sslContext.needClientAuth"));
         }
 
         public String getProperty(String key) {

@@ -205,6 +205,22 @@ class FeServerHttpTest {
     }
 
     @Test
+    void healthCheckCreatesNoSession() throws IOException {
+        HttpURLConnection connection = request("GET", "/sdc1/rest/healthCheck");
+        connection.getResponseCode();
+
+        assertNull(connection.getHeaderField("Set-Cookie"));
+    }
+
+    @Test
+    void proxiedRequestCreatesNoSession() throws IOException {
+        HttpURLConnection connection = request("GET", "/sdc1/feProxy/rest/v1/user/cs0008");
+        connection.getResponseCode();
+
+        assertNull(connection.getHeaderField("Set-Cookie"));
+    }
+
+    @Test
     void httpsAnswersForServiceNamesWhenSniHostCheckIsDisabled() throws Exception {
         HttpsURLConnection connection = (HttpsURLConnection) new URL("https://127.0.0.1:" + httpsPort + "/sdc1/").openConnection();
         connection.setSSLSocketFactory(new SniSocketFactory(trustAll().getSocketFactory(), "sdc-fe.onap.svc.cluster.local"));

@@ -55,7 +55,7 @@ public class ConfigServlet extends LoggingServlet {
     public Response getUIWorkspaceConfiguration(@Context final HttpServletRequest request) {
         try {
             logFeRequest(request);
-            ServletContext context = request.getSession().getServletContext();
+            ServletContext context = request.getServletContext();
             ConfigurationManager configurationManager = (ConfigurationManager) context.getAttribute(Constants.CONFIGURATION_MANAGER_ATTR);
             WorkspaceConfiguration configuration = configurationManager.getWorkspaceConfiguration();
             if (configuration == null) {
@@ -79,7 +79,7 @@ public class ConfigServlet extends LoggingServlet {
     public Response getPluginsConfiguration(@Context final HttpServletRequest request) {
         try {
             logFeRequest(request);
-            ServletContext context = request.getSession().getServletContext();
+            ServletContext context = request.getServletContext();
             PluginStatusBL pluginStatusBL = (PluginStatusBL) context.getAttribute(Constants.PLUGIN_BL_COMPONENT);
             String result = pluginStatusBL.getPluginsList();
             Response response = Response.status(Status.OK).entity(result).build();
@@ -99,7 +99,7 @@ public class ConfigServlet extends LoggingServlet {
         try {
             logFeRequest(request);
             pluginId = Entities.escape(pluginId);
-            ServletContext context = request.getSession().getServletContext();
+            ServletContext context = request.getServletContext();
             PluginStatusBL pluginStatusBL = (PluginStatusBL) context.getAttribute(Constants.PLUGIN_BL_COMPONENT);
             String result = pluginStatusBL.getPluginAvailability(pluginId);
             if (result == null) {

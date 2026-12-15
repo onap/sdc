@@ -34,7 +34,6 @@ import org.openecomp.sdc.fe.config.ConfigurationManager;
 
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ConfigMgrServletTest {
@@ -44,16 +43,13 @@ public class ConfigMgrServletTest {
     @Mock
     private HttpServletRequest request;
     @Mock
-    private HttpSession session;
-    @Mock
     private ServletContext context;
     @Mock
     private ConfigurationManager configManager;
 
     @Before
     public void setUp() {
-        Mockito.when(request.getSession()).thenReturn(session);
-        Mockito.when(session.getServletContext()).thenReturn(context);
+        Mockito.when(request.getServletContext()).thenReturn(context);
         Mockito.when(context.getAttribute(Constants.CONFIGURATION_MANAGER_ATTR)).thenReturn(configManager);
     }
 

@@ -191,7 +191,7 @@ public class FeProxyServlet extends SSLProxyServlet {
     }
 
     private PluginsConfiguration getPluginConfiguration(HttpServletRequest request) {
-        return ((ConfigurationManager) request.getSession().getServletContext().getAttribute(Constants.CONFIGURATION_MANAGER_ATTR))
+        return ((ConfigurationManager) request.getServletContext().getAttribute(Constants.CONFIGURATION_MANAGER_ATTR))
             .getPluginsConfiguration();
     }
 
@@ -292,7 +292,7 @@ public class FeProxyServlet extends SSLProxyServlet {
     }
 
     private Configuration getConfiguration(HttpServletRequest request) {
-        return ((ConfigurationManager) request.getSession().getServletContext().getAttribute(Constants.CONFIGURATION_MANAGER_ATTR))
+        return ((ConfigurationManager) request.getServletContext().getAttribute(Constants.CONFIGURATION_MANAGER_ATTR))
             .getConfiguration();
     }
 
