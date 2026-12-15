@@ -20,8 +20,8 @@
 
 package org.onap.sdc.backend.ci.tests.utils.validation;
 
-import com.datastax.driver.core.ColumnDefinitions;
-import com.datastax.driver.core.Row;
+import com.datastax.oss.driver.api.core.cql.ColumnDefinitions;
+import com.datastax.oss.driver.api.core.cql.Row;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.*;
@@ -687,7 +687,7 @@ public class AuditValidationUtils {
 		
 		if (fetchFromTable.size() > 1){
 			List<Row> fetchFromTable2 = fetchFromTable;
-			fetchFromTable2.sort((p1, p2) -> p1.getTimestamp(1).compareTo(p2.getTimestamp(1)));
+			fetchFromTable2.sort((p1, p2) -> p1.getInstant(1).compareTo(p2.getInstant(1)));
 			row = fetchFromTable2.get(fetchFromTable2.size() - 1);
 		}
 		else {row = fetchFromTable.get(0);}
@@ -695,8 +695,9 @@ public class AuditValidationUtils {
 		ColumnDefinitions columnDefinitions = row.getColumnDefinitions();
 
 		for (int i = 0; i < columnDefinitions.size(); i++) {
-			resultsMap.put(columnDefinitions.getName(i), row.getObject(columnDefinitions.getName(i)) == null ? "null"
-					: row.getObject(columnDefinitions.getName(i)).toString());
+			var name = columnDefinitions.get(i).getName().asInternal();
+            var value = row.getObject(i);
+            resultsMap.put(name, value instanceof java.time.Instant timestamp ? java.util.Date.from(timestamp).toString() : String.valueOf(value));
 		}
 
 		return resultsMap;

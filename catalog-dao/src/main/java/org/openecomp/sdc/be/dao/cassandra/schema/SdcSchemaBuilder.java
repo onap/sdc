@@ -21,22 +21,24 @@
  */
 package org.openecomp.sdc.be.dao.cassandra.schema;
 
-import com.datastax.driver.core.AbstractTableMetadata;
-import com.datastax.driver.core.Cluster;
-import com.datastax.driver.core.DataType;
-import com.datastax.driver.core.IndexMetadata;
-import com.datastax.driver.core.KeyspaceMetadata;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.core.schemabuilder.Alter;
-import com.datastax.driver.core.schemabuilder.Create;
-import com.datastax.driver.core.schemabuilder.SchemaBuilder;
-import com.datastax.driver.core.schemabuilder.SchemaStatement;
-import com.datastax.oss.driver.shaded.guava.common.base.Function;
+import static com.datastax.oss.driver.api.core.config.DefaultDriverOption.CONTROL_CONNECTION_AGREEMENT_TIMEOUT;
+import static com.datastax.oss.driver.api.core.config.DefaultDriverOption.METADATA_SCHEMA_REQUEST_TIMEOUT;
+import static com.datastax.oss.driver.api.core.config.DefaultDriverOption.METADATA_SCHEMA_WINDOW;
+import static com.datastax.oss.driver.api.core.config.DefaultDriverOption.REQUEST_TIMEOUT;
+
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.SimpleStatement;
+import com.datastax.oss.driver.api.core.metadata.schema.KeyspaceMetadata;
+import com.datastax.oss.driver.api.core.type.DataType;
+import com.datastax.oss.driver.api.querybuilder.SchemaBuilder;
+import com.datastax.oss.driver.api.querybuilder.schema.CreateTable;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -84,16 +86,16 @@ public class SdcSchemaBuilder {
      * @param keyspacesMetadata cassndra mmetadata
      * @return a map of maps of lists holding parsed info
      */
-    private static Map<String, Map<String, List<String>>> parseKeyspaceMetadata(List<KeyspaceMetadata> keyspacesMetadata) {
-        return keyspacesMetadata.stream().collect(Collectors.toMap(KeyspaceMetadata::getName,
-            keyspaceMetadata -> keyspaceMetadata.getTables().stream().collect(Collectors.toMap(AbstractTableMetadata::getName,
-                tableMetadata -> tableMetadata.getIndexes().stream().map(IndexMetadata::getName).collect(Collectors.toList())))));
+    private static Map<String, Map<String, List<String>>> parseKeyspaceMetadata(Collection<KeyspaceMetadata> keyspacesMetadata) {
+        return keyspacesMetadata.stream().collect(Collectors.toMap(keyspace -> keyspace.getName().asInternal(),
+            keyspaceMetadata -> keyspaceMetadata.getTables().values().stream().collect(Collectors.toMap(table -> table.getName().asInternal(),
+                tableMetadata -> tableMetadata.getIndexes().keySet().stream().map(CqlIdentifier::asInternal).collect(Collectors.toList())))));
     }
 
-    private static Map<String, Map<String, List<String>>> getMetadataTablesStructure(List<KeyspaceMetadata> keyspacesMetadata) {
-        return keyspacesMetadata.stream().collect(Collectors.toMap(KeyspaceMetadata::getName,
-            keyspaceMetadata -> keyspaceMetadata.getTables().stream().collect(Collectors.toMap(AbstractTableMetadata::getName,
-                tableMetadata -> tableMetadata.getColumns().stream().map(columnMetadata -> columnMetadata.getName().toLowerCase())
+    private static Map<String, Map<String, List<String>>> getMetadataTablesStructure(Collection<KeyspaceMetadata> keyspacesMetadata) {
+        return keyspacesMetadata.stream().collect(Collectors.toMap(keyspace -> keyspace.getName().asInternal(),
+            keyspaceMetadata -> keyspaceMetadata.getTables().values().stream().collect(Collectors.toMap(table -> table.getName().asInternal(),
+                tableMetadata -> tableMetadata.getColumns().keySet().stream().map(CqlIdentifier::asInternal)
                     .collect(Collectors.toList())))));
     }
 
@@ -118,33 +120,35 @@ public class SdcSchemaBuilder {
      * @param session:               the session object used for the execution of the query.
      * @param existingTablesMetadata the current tables columns that exist in the cassandra under this keyspace
      */
-    private static void createTables(List<ITableDescription> iTableDescriptions, Map<String, List<String>> keyspaceMetadata, Session session,
+    private static void createTables(List<ITableDescription> iTableDescriptions, Map<String, List<String>> keyspaceMetadata, CqlSession session,
                                      Map<String, List<String>> existingTablesMetadata) {
         for (ITableDescription tableDescription : iTableDescriptions) {
-            String tableName = tableDescription.getTableName().toLowerCase();
+            String tableName = tableDescription.getTableName().toLowerCase(Locale.ROOT);
             Map<String, ImmutablePair<DataType, Boolean>> columnDescription = tableDescription.getColumnDescription();
             log.info("creating tables:{}.", tableName);
             if (keyspaceMetadata == null || !keyspaceMetadata.containsKey(tableName)) {
-                Create create = SchemaBuilder.createTable(tableDescription.getKeyspace(), tableDescription.getTableName());
+                var table = SchemaBuilder.createTable(tableDescription.getKeyspace(), tableName).ifNotExists();
+                CreateTable create = null;
                 for (ImmutablePair<String, DataType> key : tableDescription.primaryKeys()) {
-                    create.addPartitionKey(key.getLeft(), key.getRight());
+                    create = (create == null ? table : create).withPartitionKey(key.getLeft(), key.getRight());
                 }
-                if (tableDescription.clusteringKeys() != null) {
-                    for (ImmutablePair<String, DataType> key : tableDescription.clusteringKeys()) {
-                        create.addClusteringColumn(key.getLeft(), key.getRight());
+                var clusteringKeys = tableDescription.clusteringKeys();
+                if (clusteringKeys != null) {
+                    for (ImmutablePair<String, DataType> key : clusteringKeys) {
+                        create = create.withClusteringColumn(key.getLeft(), key.getRight());
                     }
                 }
-                final Function<Entry<String, ?>, Boolean> notPrimaryKeyFilter = (Entry<String, ?> entry) -> {
-                    if (entry == null) {
-                        return true;
+                for (var entry : columnDescription.entrySet()) {
+                    boolean partitionColumn = tableDescription.primaryKeys().stream()
+                        .anyMatch(key -> key.getLeft().equals(entry.getKey()));
+                    boolean clusteringColumn = clusteringKeys != null && clusteringKeys.stream()
+                        .anyMatch(key -> key.getLeft().equals(entry.getKey()));
+                    if (!partitionColumn && !clusteringColumn) {
+                        create = create.withColumn(entry.getKey(), entry.getValue().getLeft());
                     }
-                    return tableDescription.primaryKeys().stream().noneMatch(primaryKeyPair -> primaryKeyPair.getLeft().equals(entry.getKey()));
-                };
-                columnDescription.entrySet().stream()
-                    .filter(notPrimaryKeyFilter::apply)
-                    .forEach(entry -> create.addColumn(entry.getKey(), entry.getValue().getLeft()));
-                log.trace("exacuting :{}", create);
-                session.execute(create);
+                }
+                log.trace("executing: {}", create);
+                executeSchemaChange(session, create.build());
                 log.info("table:{} created successfully.", tableName);
             } else {
                 log.info("table:{} already exists, skipping.", tableName);
@@ -155,13 +159,13 @@ public class SdcSchemaBuilder {
                 : new ArrayList<>());
             log.info("table:{} creating indexes.", tableName);
             for (Map.Entry<String, ImmutablePair<DataType, Boolean>> description : columnDescription.entrySet()) {
-                String indexName = createIndexName(tableName, description.getKey()).toLowerCase();
+                String indexName = createIndexName(tableName, description.getKey()).toLowerCase(Locale.ROOT);
                 if (description.getValue().getRight()) {
                     if (!indexNames.contains(indexName)) {
-                        SchemaStatement creatIndex = SchemaBuilder.createIndex(indexName).onTable(tableDescription.getKeyspace(), tableName)
+                        var createIndex = SchemaBuilder.createIndex(indexName).ifNotExists().onTable(tableDescription.getKeyspace(), tableName)
                             .andColumn(description.getKey());
-                        log.info("executing :{}", creatIndex);
-                        session.execute(creatIndex);
+                        log.info("executing :{}", createIndex);
+                        executeSchemaChange(session, createIndex.build());
                         log.info("index:{} created successfully.", indexName);
                     } else {
                         log.info("index:{} already exists, skipping.", indexName);
@@ -180,23 +184,23 @@ public class SdcSchemaBuilder {
      * @param tableName
      * @param columnDescription
      */
-    private static void alterTable(Session session, Map<String, List<String>> existingTablesMetadata, ITableDescription tableDescription,
+    private static void alterTable(CqlSession session, Map<String, List<String>> existingTablesMetadata, ITableDescription tableDescription,
                                    String tableName, Map<String, ImmutablePair<DataType, Boolean>> columnDescription) {
         List<String> definedTableColumns = existingTablesMetadata.get(tableName);
         //add column to casandra if was added to table definition
         for (Map.Entry<String, ImmutablePair<DataType, Boolean>> column : columnDescription.entrySet()) {
             String columnName = column.getKey();
-            if (!definedTableColumns.contains(columnName.toLowerCase())) {
+            if (!definedTableColumns.contains(columnName.toLowerCase(Locale.ROOT))) {
                 log.info("Adding new column {} to the table {}", columnName, tableName);
-                Alter alter = SchemaBuilder.alterTable(tableDescription.getKeyspace(), tableDescription.getTableName());
-                SchemaStatement addColumn = alter.addColumn(columnName).type(column.getValue().getLeft());
+                var addColumn = SchemaBuilder.alterTable(tableDescription.getKeyspace(), tableName)
+                    .addColumn(columnName, column.getValue().getLeft());
                 log.trace("executing :{}", addColumn);
-                session.execute(addColumn);
+                executeSchemaChange(session, addColumn.build());
             }
         }
     }
 
-    private static boolean createKeyspaceIfNotExists(String keyspace, Session session,
+    private static boolean createKeyspaceIfNotExists(String keyspace, CqlSession session,
                                                      List<Configuration.CassandrConfig.KeyspaceConfig> keyspaceConfigList) {
         Optional<Configuration.CassandrConfig.KeyspaceConfig> keyspaceConfig = keyspaceConfigList.stream()
             .filter(keyspaceInfo -> keyspace.equalsIgnoreCase(keyspaceInfo.getName())).findFirst();
@@ -207,16 +211,28 @@ public class SdcSchemaBuilder {
         return false;
     }
 
-    private static boolean createKeyspaceWhenConfigExists(String keyspace, Session session,
+    private static boolean createKeyspaceWhenConfigExists(String keyspace, CqlSession session,
                                                           Configuration.CassandrConfig.KeyspaceConfig keyspaceConfig) {
         String createKeyspaceQuery = createKeyspaceQuereyString(keyspace, keyspaceConfig);
         if (createKeyspaceQuery != null) {
             log.trace("executing: {}", createKeyspaceQuery);
-            session.execute(createKeyspaceQuery);
+            executeSchemaChange(session, SimpleStatement.newInstance(createKeyspaceQuery));
             log.info("keyspace:{} created.", keyspace);
             return true;
         }
         return false;
+    }
+
+    private static void executeSchemaChange(CqlSession session, SimpleStatement statement) {
+        var profile = session.getContext().getConfig().getDefaultProfile();
+        var timeout = profile.getDuration(REQUEST_TIMEOUT);
+        // The request stays open after Cassandra responds while the driver refreshes schema metadata.
+        if (!timeout.isZero()) {
+            timeout = timeout.plus(profile.getDuration(CONTROL_CONNECTION_AGREEMENT_TIMEOUT))
+                .plus(profile.getDuration(METADATA_SCHEMA_WINDOW))
+                .plus(profile.getDuration(METADATA_SCHEMA_REQUEST_TIMEOUT));
+        }
+        session.execute(statement.setTimeout(timeout));
     }
 
     /**
@@ -228,7 +244,7 @@ public class SdcSchemaBuilder {
         Map<String, List<ITableDescription>> tablesByKeyspace = new HashMap<>();
         Table[] tables = Table.values();
         for (Table table : tables) {
-            String keyspace = table.getTableDescription().getKeyspace().toLowerCase();
+            String keyspace = table.getTableDescription().getKeyspace().toLowerCase(Locale.ROOT);
             List<ITableDescription> list = tablesByKeyspace.get(keyspace);
             if (list == null) {
                 list = new ArrayList<>();
@@ -300,9 +316,9 @@ public class SdcSchemaBuilder {
      * @return true if the create operation was successful
      */
     public boolean createSchema() {
-        try (Cluster cluster = sdcSchemaUtils.createCluster(); Session session = cluster.connect()) {
+        try (CqlSession session = sdcSchemaUtils.createSession()) {
             log.info("creating Schema for Cassandra.");
-            List<KeyspaceMetadata> keyspacesMetadateFromCassandra = cluster.getMetadata().getKeyspaces();
+            Collection<KeyspaceMetadata> keyspacesMetadateFromCassandra = session.getMetadata().getKeyspaces().values();
             if (keyspacesMetadateFromCassandra == null) {
                 log.debug("filed to retrieve a list of keyspaces from cassandra");
                 return false;
@@ -330,9 +346,9 @@ public class SdcSchemaBuilder {
 
     public boolean deleteSchema() {
         boolean res = false;
-        try (Cluster cluster = sdcSchemaUtils.createCluster(); Session session = cluster.connect()) {
+        try (CqlSession session = sdcSchemaUtils.createSession()) {
             log.info("delete Data from Cassandra.");
-            List<KeyspaceMetadata> keyspacesMetadateFromCassandra = cluster.getMetadata().getKeyspaces();
+            Collection<KeyspaceMetadata> keyspacesMetadateFromCassandra = session.getMetadata().getKeyspaces().values();
             if (keyspacesMetadateFromCassandra == null) {
                 log.debug("filed to retrieve a list of keyspaces from cassandra");
                 return false;
@@ -363,7 +379,7 @@ public class SdcSchemaBuilder {
      * @param session:          the session object used for the execution of the query.
      * @return true in case the operation was successful
      */
-    private boolean createKeyspace(String keyspace, Map<String, Map<String, List<String>>> cassndraMetadata, Session session) {
+    private boolean createKeyspace(String keyspace, Map<String, Map<String, List<String>>> cassndraMetadata, CqlSession session) {
         List<Configuration.CassandrConfig.KeyspaceConfig> keyspaceConfigList = cassandraConfigSupplier.get().getKeySpaces();
         log.info("creating keyspace:{}.", keyspace);
         if (!cassndraMetadata.keySet().contains(keyspace)) {

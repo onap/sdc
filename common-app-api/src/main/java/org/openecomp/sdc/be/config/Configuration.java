@@ -232,6 +232,7 @@ public class Configuration extends BasicConfiguration {
         private String username;
         private String password;
         private boolean ssl;
+        private boolean sslHostnameValidation;
         private String keystorePath;
         private String keystorePassword;
         private String truststorePath;

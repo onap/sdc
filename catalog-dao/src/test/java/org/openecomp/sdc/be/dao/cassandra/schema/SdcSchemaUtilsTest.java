@@ -20,166 +20,69 @@
  * ================================================================================
  */
 package org.openecomp.sdc.be.dao.cassandra.schema;
-import com.datastax.driver.core.Cluster;
-import org.junit.Assert;
+
+import static com.datastax.oss.driver.api.core.config.DefaultDriverOption.REQUEST_TIMEOUT;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import java.time.Duration;
 import org.junit.BeforeClass;
-import org.junit.Ignore;
 import org.junit.Test;
-import org.mockito.Mockito;
-import org.openecomp.sdc.be.config.Configuration;
+import org.openecomp.sdc.be.dao.cassandra.CassandraSessionFactory;
 import org.openecomp.sdc.be.utils.CassandraTestHelper;
 
-import java.util.Collections;
-import java.util.List;
-
-import static org.mockito.Mockito.when;
-
 public class SdcSchemaUtilsTest {
-	private static final String SINGLE_STATEMENT = "SELECT COUNT(*) FROM system.peers";
-	private static final String[] MULTIPLE_STATEMENTS = new String[] {SINGLE_STATEMENT, SINGLE_STATEMENT};
-	private static final List<String> CASSANDRA_HOSTS = Collections.singletonList(CassandraTestHelper.SERVER);
-	private static final Integer CASSANDRA_PORT = 9042;
-	private static final String CASSANDRA_USERNAME = "username";
-	private static final String CASSANDRA_PASSWORD = "password";
-	private static final String TRUSTSTORE_PATH = "pathToTruststore";
-	private static final String TRUSTSTORE_PASSWORD = "passwordToTruststore";
 
-	@BeforeClass
-	public static void startServer() {
-		CassandraTestHelper.startServer();
-	}
+    private static final String SELECT = "SELECT COUNT(*) FROM system.peers";
 
-	@Test
-	public void testExecuteSingleStatement() throws Exception {
-		SdcSchemaUtils sdcSchemaUtils = new SdcSchemaUtils();
-		final boolean result = sdcSchemaUtils.executeStatement(CassandraTestHelper::createCluster, SINGLE_STATEMENT);
-		Assert.assertTrue(result);
-	}
+    @BeforeClass
+    public static void startServer() {
+        CassandraTestHelper.startServer();
+    }
 
+    @Test
+    public void executesStatementsWithOneSession() {
+        var schemaUtils = new SdcSchemaUtils();
+        assertTrue(schemaUtils.executeStatements(CassandraTestHelper::createSession, SELECT, SELECT));
+    }
 
-	@Test
-	public void testExecuteStatementsSuccessfullScenario() throws Exception {
-		SdcSchemaUtils sdcSchemaUtils = new SdcSchemaUtils();
-		final boolean result = sdcSchemaUtils.executeStatements(CassandraTestHelper::createCluster, MULTIPLE_STATEMENTS);
-		Assert.assertTrue(result);
-	}
+    @Test
+    public void reportsFailureWhenTheConnectionCannotBeOpened() {
+        var schemaUtils = new SdcSchemaUtils();
+        assertFalse(schemaUtils.executeStatements(() -> { throw new IllegalStateException("unavailable"); }, SELECT));
+    }
 
-	@Test
-	public void testExecuteStatementsClusterFail() throws Exception {
-		SdcSchemaUtils sdcSchemaUtils = new SdcSchemaUtils();
-		final boolean result = sdcSchemaUtils.executeStatements(() -> null, MULTIPLE_STATEMENTS);
-		Assert.assertFalse(result);
-	}
+    @Test
+    public void reportsInvalidStatements() {
+        var schemaUtils = new SdcSchemaUtils();
+        assertFalse(schemaUtils.executeStatements(CassandraTestHelper::createSession, "INVALID CQL", SELECT));
+    }
 
-	@Test
-	public void testExecuteStatementsSessionFail() throws Exception {
-		SdcSchemaUtils sdcSchemaUtils = new SdcSchemaUtils();
-		final boolean result = sdcSchemaUtils.executeStatements(() -> null, MULTIPLE_STATEMENTS);
-		Assert.assertFalse(result);
-	}
+    @Test
+    public void zeroReadTimeoutAllowsConnectionAndDisablesRequestDeadline() {
+        var configuration = CassandraTestHelper.configuration();
+        configuration.setSocketReadTimeout(0);
+        var factory = new CassandraSessionFactory(configuration);
+        try (var session = factory.createSession(CqlIdentifier.fromCql("system"))) {
+            assertEquals(Duration.ZERO, session.getContext().getConfig().getDefaultProfile().getDuration(REQUEST_TIMEOUT));
+            assertTrue(session.execute(SELECT).iterator().hasNext());
+        }
+    }
 
-	@Test
-	public void testCreateClusterNoAuthNoSsl() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setCassandraHosts(CASSANDRA_HOSTS);
-		cfg.setCassandraPort(CASSANDRA_PORT);
-		cfg.setReconnectTimeout(30000L);
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
+    @Test
+    public void rejectsAnUnknownLocalDatacenter() {
+        var configuration = CassandraTestHelper.configuration();
+        configuration.setLocalDataCenter("invalid-datacenter");
+        var factory = new CassandraSessionFactory(configuration);
+        assertThrows(RuntimeException.class, factory::createSession);
+    }
 
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNotNull(cluster);
-		}
-	}
-
-	@Test
-	public void testCreateClusterFailOnLackOfCassandraNodes() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setCassandraHosts(null);
-
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
-
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNull(cluster);
-		}
-	}
-
-	@Test
-	public void testCreateClusterFailOnLackOfCassandraPort() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setCassandraHosts(CASSANDRA_HOSTS);
-		cfg.setCassandraPort(null);
-
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
-
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNotNull(cluster);
-		}
-	}
-
-	@Test
-	public void testCreateClusterFailOnAuthEnabledWithNoCredentials() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setAuthenticate(true);
-		cfg.setCassandraHosts(CASSANDRA_HOSTS);
-		cfg.setCassandraPort(CASSANDRA_PORT);
-		cfg.setReconnectTimeout(30000L);
-		
-		cfg.setUsername(null);
-		cfg.setPassword(null);
-
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
-
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNull(cluster);
-		}
-	}
-
-	@Test
-	public void testCreateClusterFailOnSSLWithNoCredentials() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setCassandraHosts(CASSANDRA_HOSTS);
-		cfg.setCassandraPort(CASSANDRA_PORT);
-		cfg.setSsl(true);
-		cfg.setTruststorePath(null);
-		cfg.setTruststorePassword(null);
-		cfg.setReconnectTimeout(30000L);
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
-
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNull(cluster);
-		}
-	}
-/*
-	@Test
-	public void testCreateClusterWithAuthSsl() {
-		Configuration.CassandrConfig cfg = new Configuration.CassandrConfig();
-		cfg.setAuthenticate(true);
-		cfg.setCassandraHosts(CASSANDRA_HOSTS);
-		cfg.setCassandraPort(CASSANDRA_PORT);
-		cfg.setUsername(CASSANDRA_USERNAME);
-		cfg.setPassword(CASSANDRA_PASSWORD);
-		cfg.setSsl(true);
-		cfg.setTruststorePath(TRUSTSTORE_PATH);
-		cfg.setTruststorePassword(TRUSTSTORE_PASSWORD);
-		cfg.setReconnectTimeout(30000L);
-		SdcSchemaUtils sdcSchemaUtils = Mockito.mock(SdcSchemaUtils.class);
-		when(sdcSchemaUtils.getCassandraConfig()).thenReturn(cfg);
-		when(sdcSchemaUtils.createCluster()).thenCallRealMethod();
-
-		try(Cluster cluster = sdcSchemaUtils.createCluster()) {
-			Assert.assertNotNull(cluster);
-			Assert.assertEquals(System.getProperty("javax.net.ssl.trustStore"), TRUSTSTORE_PATH);
-			Assert.assertEquals(System.getProperty("javax.net.ssl.trustStorePassword"), TRUSTSTORE_PASSWORD);
-		}
-	}*/
+    @Test
+    public void rejectsAnUnknownKeyspace() {
+        var factory = new CassandraSessionFactory(CassandraTestHelper.configuration());
+        assertThrows(RuntimeException.class, () -> factory.createSession(CqlIdentifier.fromCql("unknown_sdc_test_keyspace")));
+    }
 }

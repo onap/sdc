@@ -55,7 +55,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <jersey-bom.version>2.35</jersey-bom.version>
     <jakarta.el.version>3.0.4</jakarta.el.version>
 
-    <netty.version>4.1.101.Final</netty.version>
+    <netty.version>4.1.138.Final</netty.version>
     <servlet-api.version>4.0.4</servlet-api.version>
     <wire-mock.version>2.26.3</wire-mock.version>
     <!-- 2.28.0 cannot load the rule_based_routing sampler that the OOM charts' otel-config.yaml uses,
@@ -91,8 +91,8 @@ Modifications copyright (c) 2018-2019 Nokia
     <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
 
     <!-- JSON and YAML Parsing -->
-    <jackson.version>2.18.13</jackson.version>
-    <jackson-annotations.version>${jackson.version}</jackson-annotations.version>
+    <jackson.version>2.21.10</jackson.version>
+    <jackson-annotations.version>2.21</jackson-annotations.version>
 
     <clearspring.version>2.1.1</clearspring.version>
     <skipYamlJsonValidator>false</skipYamlJsonValidator>
@@ -154,8 +154,6 @@ Modifications copyright (c) 2018-2019 Nokia
     <sonar.sourceEncoding>${project.build.sourceEncoding}</sonar.sourceEncoding>
     <sonar.projectBaseDir>${project.basedir}</sonar.projectBaseDir>
     <sonar.coverage.exclusions>pom.xml,src/test</sonar.coverage.exclusions>
-    <!--cassandra -->
-    <cassandra.driver.version>3.11.5</cassandra.driver.version>
     <!-- maven central (Nexus) -->
     <nexus.id.release>nexus</nexus.id.release>
     <nexus.id.snapshot>nexus</nexus.id.snapshot>
@@ -174,7 +172,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <!--jacoco-->
     <jacoco.version>0.8.7</jacoco.version>
 
-    <java.driver.core.version>4.17.0</java.driver.core.version>
+    <java.driver.core.version>4.19.4</java.driver.core.version>
 
     <!-- Surefire parameters  -->
     <surefire.forkCount>1C</surefire.forkCount>
@@ -393,7 +391,7 @@ Modifications copyright (c) 2018-2019 Nokia
         <scope>import</scope>
       </dependency>
       <dependency>
-        <groupId>com.datastax.oss</groupId>
+        <groupId>org.apache.cassandra</groupId>
         <artifactId>java-driver-bom</artifactId>
         <version>${java.driver.core.version}</version>
         <type>pom</type>
