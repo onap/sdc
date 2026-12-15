@@ -19,7 +19,6 @@
  */
 package org.openecomp.sdc.common.http.client.api;
 
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -92,29 +91,39 @@ public class HttpConnectionMngFactory {
 
     private void setClientSsl(ClientCertificate clientCertificate, SSLContextBuilder sslContextBuilder) {
         try {
-            char[] keyStorePassword = clientCertificate.getKeyStorePassword().toCharArray();
-            KeyStore clientKeyStore = createClientKeyStore(clientCertificate.getKeyStore(), keyStorePassword);
-            sslContextBuilder.loadKeyMaterial(clientKeyStore, keyStorePassword);
             if (StringUtils.isEmpty(clientCertificate.getTrustStore())) {
                 sslContextBuilder.loadTrustMaterial(new TrustSelfSignedStrategy());
             } else {
-                sslContextBuilder.loadTrustMaterial(new File(clientCertificate.getTrustStore()), clientCertificate.getTrustStorePassword().toCharArray());
+                String type = StringUtils.defaultIfEmpty(clientCertificate.getTrustStoreType(), KeyStore.getDefaultType());
+                KeyStore trustStore = loadStore(clientCertificate.getTrustStore(), type, clientCertificate.getTrustStorePassword());
+                sslContextBuilder.loadTrustMaterial(trustStore, null);
             }
-            logger.debug("#setClientSsl - Set Client Certificate authentication");
+            if (StringUtils.isNotEmpty(clientCertificate.getKeyStore())) {
+                String path = clientCertificate.getKeyStore();
+                String type = StringUtils.defaultIfEmpty(clientCertificate.getKeyStoreType(), getKeyStoreType(path));
+                KeyStore keyStore = loadStore(path, type, clientCertificate.getKeyStorePassword());
+                String keyPassword = clientCertificate.getKeyManagerPassword();
+                if (keyPassword == null) {
+                    keyPassword = clientCertificate.getKeyStorePassword();
+                }
+                sslContextBuilder.loadKeyMaterial(keyStore, passwordChars(keyPassword));
+            }
         } catch (IOException | GeneralSecurityException e) {
-            logger.debug("#setClientSsl - Set Client Certificate authentication failed with exception, diasable client SSL authentication ", e);
+            logger.warn("Could not load configured TLS stores", e);
         }
     }
 
-    private KeyStore createClientKeyStore(String keyStorePath, char[] keyStorePassword) throws IOException, GeneralSecurityException {
-        KeyStore keyStore = null;
-        try (InputStream stream = new FileInputStream(keyStorePath)) {
-            keyStore = KeyStore.getInstance(getKeyStoreType(keyStorePath));
-            keyStore.load(stream, keyStorePassword);
+    private KeyStore loadStore(String path, String type, String password) throws IOException, GeneralSecurityException {
+        KeyStore store = KeyStore.getInstance(type);
+        try (InputStream stream = new FileInputStream(path)) {
+            store.load(stream, passwordChars(password));
         }
-        return keyStore;
+        return store;
     }
-    
+
+    private static char[] passwordChars(String password) {
+        return password == null ? null : password.toCharArray();
+    }
 
     private String getKeyStoreType(String keyStore) {
         if (!StringUtils.isEmpty(keyStore)) {

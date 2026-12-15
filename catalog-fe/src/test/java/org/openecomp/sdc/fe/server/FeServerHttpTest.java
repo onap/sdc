@@ -24,11 +24,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.openecomp.sdc.common.api.Constants.HEALTH_CHECK_SERVICE_ATTR;
 
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -47,12 +52,16 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
+import javax.servlet.ServletContext;
+import javax.ws.rs.core.Response;
+import org.eclipse.jetty.ee8.nested.ContextHandler.CoreContextHandler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.openecomp.sdc.fe.impl.HealthCheckService;
 
 /**
  * What a browser, a gateway or a probe sees from the assembled server, with both contexts and the test configuration.
@@ -60,11 +69,14 @@ import org.junit.jupiter.api.io.TempDir;
 class FeServerHttpTest {
 
     private static final String INDEX = "<html>catalog</html>";
+    private static final String BACKEND_USER = "{\"userId\":\"cs0008\"}";
+    private static final String HEALTH = "{\"componentsInfo\":[]}";
 
     @TempDir
     static Path root;
 
     private static Server server;
+    private static HttpServer backend;
     private static int httpPort;
     private static int httpsPort;
     private static String previousConfigHome;
@@ -93,6 +105,20 @@ class FeServerHttpTest {
                 Files.copy(file, config.resolve("catalog-fe").resolve(file.getFileName()));
             }
         }
+        backend = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        backend.createContext("/sdc2/rest/v1/user/cs0008", exchange -> {
+            byte[] response = BACKEND_USER.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(response);
+            }
+        });
+        backend.start();
+        Path configuration = config.resolve("catalog-fe/configuration.yaml");
+        Files.writeString(configuration, Files.readString(configuration)
+            .replace("beHost: sdc-BE", "beHost: 127.0.0.1")
+            .replace("beHttpPort: 8080", "beHttpPort: " + backend.getAddress().getPort()));
         System.setProperty("config.home", config.toString());
         Properties properties = new Properties();
         properties.setProperty("jetty.http.port", "0");
@@ -111,7 +137,12 @@ class FeServerHttpTest {
 
     @AfterAll
     static void stop() throws Exception {
-        server.stop();
+        if (backend != null) {
+            backend.stop(0);
+        }
+        if (server != null) {
+            server.stop();
+        }
         if (previousConfigHome == null) {
             System.clearProperty("config.home");
         } else {
@@ -202,6 +233,35 @@ class FeServerHttpTest {
     @Test
     void doubledSlashesInStaticPathsAreRejected() throws IOException {
         assertEquals(400, request("GET", "/sdc1//index.html").getResponseCode());
+    }
+
+    @Test
+    void healthCheckCreatesNoSession() throws IOException {
+        ServletContext context = server.getDescendants(CoreContextHandler.class).stream()
+            .filter(handler -> "/sdc1".equals(handler.getContextPath()))
+            .findFirst().orElseThrow().getContextHandler().getServletContext();
+        HealthCheckService healthCheck = mock(HealthCheckService.class);
+        when(healthCheck.getFeHealth()).thenReturn(Response.ok(HEALTH).build());
+        Object previous = context.getAttribute(HEALTH_CHECK_SERVICE_ATTR);
+        context.setAttribute(HEALTH_CHECK_SERVICE_ATTR, healthCheck);
+        try {
+            HttpURLConnection connection = request("GET", "/sdc1/rest/healthCheck");
+
+            assertEquals(200, connection.getResponseCode());
+            assertEquals(HEALTH, body(connection));
+            assertNull(connection.getHeaderField("Set-Cookie"));
+        } finally {
+            context.setAttribute(HEALTH_CHECK_SERVICE_ATTR, previous);
+        }
+    }
+
+    @Test
+    void proxiedRequestCreatesNoSession() throws IOException {
+        HttpURLConnection connection = request("GET", "/sdc1/feProxy/rest/v1/user/cs0008");
+
+        assertEquals(200, connection.getResponseCode());
+        assertEquals(BACKEND_USER, body(connection));
+        assertNull(connection.getHeaderField("Set-Cookie"));
     }
 
     @Test

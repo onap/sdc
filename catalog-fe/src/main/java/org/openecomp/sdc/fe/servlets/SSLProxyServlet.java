@@ -66,9 +66,11 @@ public abstract class SSLProxyServlet extends ProxyServlet {
         JettySSLUtils.JettySslConfig sslConfig = JettySSLUtils.getSSLConfig();
         SslContextFactory.Client sslContextFactory = new SslContextFactory.Client();
         sslContextFactory.setKeyStorePath(sslConfig.getKeystorePath());
+        sslContextFactory.setKeyStoreType(sslConfig.getKeystoreType());
         sslContextFactory.setKeyStorePassword(sslConfig.getKeystorePass());
-        sslContextFactory.setKeyManagerPassword(sslConfig.getKeystorePass());
+        sslContextFactory.setKeyManagerPassword(sslConfig.getKeyStoreManager());
         sslContextFactory.setTrustStorePath(sslConfig.getTruststorePath());
+        sslContextFactory.setTrustStoreType(sslConfig.getTruststoreType());
         sslContextFactory.setTrustStorePassword(sslConfig.getTruststorePass());
         return sslContextFactory;
     }

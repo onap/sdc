@@ -33,23 +33,29 @@ import org.onap.sdc.security.SecurityUtil;
 public class ClientCertificate {
 
     private String keyStore;
+    private String keyStoreType;
     private String keyStorePassword;
+    private String keyManagerPassword;
     private String trustStore;
+    private String trustStoreType;
     private String trustStorePassword;
     
     public ClientCertificate() {
     }
 
     public ClientCertificate(ClientCertificate clientCertificate) {
-        setKeyStore(clientCertificate.getKeyStore());
-        setKeyStorePassword(clientCertificate.getKeyStorePassword(), false);
-        setTrustStore(clientCertificate.getTrustStore());
-        setTrustStorePassword(clientCertificate.getTrustStorePassword());
+        keyStore = clientCertificate.keyStore;
+        keyStoreType = clientCertificate.keyStoreType;
+        keyStorePassword = clientCertificate.keyStorePassword;
+        keyManagerPassword = clientCertificate.keyManagerPassword;
+        trustStore = clientCertificate.trustStore;
+        trustStoreType = clientCertificate.trustStoreType;
+        trustStorePassword = clientCertificate.trustStorePassword;
     }
 
     public void setKeyStorePassword(String keyStorePassword, boolean isEncoded) {
-        validate(keyStorePassword);
         if (isEncoded) {
+            validate(keyStorePassword);
             Either<String, String> passkey = SecurityUtil.decrypt(keyStorePassword);
             if (passkey.isLeft()) {
                 this.keyStorePassword = passkey.left().value();
