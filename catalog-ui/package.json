@@ -95,7 +95,7 @@
     "jshint-stylish": "2.2.1",
     "json-loader": "^0.5.4",
     "load-grunt-tasks": "3.5.2",
-    "onap-ui-common": "1.4.0",
+    "onap-ui-common": "https://nexus3.onap.org/repository/npm.release/onap-ui-common/-/onap-ui-common-1.4.0.tgz",
     "parse5": "4.0.0"
   },
   "engines": {},
@@ -135,7 +135,7 @@
     "less": "~3.9.0",
     "lodash": "^4.17.2",
     "ngx-drag-drop": "2.0.0",
-    "onap-ui-angular": "6.0.0",
+    "onap-ui-angular": "https://nexus3.onap.org/repository/npm.release/onap-ui-angular/-/onap-ui-angular-6.0.0.tgz",
     "perfect-scrollbar": "^0.6.16",
     "qtip2": "^3.0.3",
     "rxjs": "6.5.5",

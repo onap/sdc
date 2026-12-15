@@ -29,8 +29,8 @@
         "intl-relativeformat": "^1.2.0",
         "lodash": "^4.13.1",
         "md5": "^2.1.0",
-        "onap-ui-react": "1.2.0",
-        "onap-ui-common": "1.4.0",
+        "onap-ui-react": "https://nexus3.onap.org/repository/npm.release/onap-ui-react/-/onap-ui-react-1.2.0.tgz",
+        "onap-ui-common": "https://nexus3.onap.org/repository/npm.release/onap-ui-common/-/onap-ui-common-1.4.0.tgz",
         "prop-types": "^15.6.2",
         "react": "^16.4.2",
         "react-bootstrap": "^0.32.1",
@@ -112,6 +112,7 @@
         "html-webpack-plugin": "^3.2.0"
     },
     "resolutions": {
+        "onap-ui-react/onap-ui-common": "https://nexus3.onap.org/repository/npm.release/onap-ui-common/-/onap-ui-common-1.2.0.tgz",
         "@babel/core": "7.29.17",
         "**/sockjs-client": "1.5.2",
         "cheerio": "1.0.0-rc.12"
