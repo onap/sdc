@@ -19,9 +19,12 @@
  */
 package org.openecomp.core.tools.store.zusammen.datatypes;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import java.util.Date;
 
 /**
@@ -50,27 +53,29 @@ import java.util.Date;
  * AND read_repair_chance = 0.0
  * AND speculative_retry = '99.0PERCENTILE';
  */
-@Table(keyspace = "zusammen_dox", name = "version")
+@Entity(defaultKeyspace = "zusammen_dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("version")
 public class VersionEntity {
 
-    @Column(name = "space")
+    @CqlName("space")
     @PartitionKey(0)
     private String space;
-    @Column(name = "item_id")
+    @CqlName("item_id")
     @PartitionKey(1)
     private String itemId;
-    @Column(name = "version_id")
-    @PartitionKey(2)
+    @CqlName("version_id")
+    @ClusteringColumn
     private String versionId;
-    @Column(name = "base_version_id")
+    @CqlName("base_version_id")
     private String baseVersionId;
-    @Column(name = "creation_time")
+    @CqlName("creation_time")
     private Date creationTime;
-    @Column(name = "info")
+    @CqlName("info")
     private String info;
-    @Column(name = "modification_time")
+    @CqlName("modification_time")
     private Date modificationTime;
-    @Column(name = "relations")
+    @CqlName("relations")
     private String relations;
 
     public String getSpace() {

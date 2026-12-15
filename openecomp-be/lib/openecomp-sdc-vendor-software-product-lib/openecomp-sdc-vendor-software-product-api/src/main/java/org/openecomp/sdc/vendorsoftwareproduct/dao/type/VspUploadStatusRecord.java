@@ -21,10 +21,12 @@
 
 package org.openecomp.sdc.vendorsoftwareproduct.dao.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import java.util.Date;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -35,34 +37,36 @@ import lombok.Setter;
 
 @Data
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "vsp_upload_status")
+@Entity(defaultKeyspace = "dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("vsp_upload_status")
 public class VspUploadStatusRecord {
 
     @PartitionKey
-    @Column(name = "vsp_id")
+    @CqlName("vsp_id")
     private String vspId;
 
     @PartitionKey(value = 1)
-    @Column(name = "vsp_version_id")
+    @CqlName("vsp_version_id")
     private String vspVersionId;
 
     @ClusteringColumn
-    @Column(name = "lock_id")
+    @CqlName("lock_id")
     private UUID lockId;
 
-    @Column(name = "is_complete")
+    @CqlName("is_complete")
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private boolean isComplete;
 
-    @Column(name = "status")
+    @CqlName("status")
     private VspUploadStatus status;
 
     @ClusteringColumn(value = 1)
-    @Column(name = "created")
+    @CqlName("created")
     private Date created;
 
-    @Column(name = "updated")
+    @CqlName("updated")
     private Date updated;
 
     public boolean getIsComplete() {

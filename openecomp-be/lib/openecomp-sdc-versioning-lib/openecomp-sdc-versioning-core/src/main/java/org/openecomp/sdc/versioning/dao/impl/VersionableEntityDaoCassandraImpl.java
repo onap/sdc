@@ -19,15 +19,19 @@
  */
 package org.openecomp.sdc.versioning.dao.impl;
 
-import com.datastax.driver.core.ColumnDefinitions;
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.cql.ColumnDefinition;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.core.data.UdtValue;
+import com.datastax.oss.driver.api.core.type.UserDefinedType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import org.openecomp.core.dao.UniqueValueDao;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
@@ -64,7 +68,8 @@ class VersionableEntityDaoCassandraImpl implements VersionableEntityDao {
     @Override
     public void initVersion(VersionableEntityMetadata metadata, String entityId, Version baseVersion, Version newVersion) {
         ResultSet rows = loadVersionRows(metadata, entityId, baseVersion);
-        List<String> columnNames = rows.getColumnDefinitions().asList().stream().map(ColumnDefinitions.Definition::getName)
+        List<String> columnNames = StreamSupport.stream(rows.getColumnDefinitions().spliterator(), false).map(ColumnDefinition::getName)
+                .map(CqlIdentifier::asInternal)
             .collect(Collectors.toList());
         String insertCql = String.format("insert into %s (%s) values (%s)", metadata.getName(), CommonMethods.listToSeparatedString(columnNames, ','),
             commaSeparatedQuestionMarks(columnNames.size()));
@@ -74,7 +79,7 @@ class VersionableEntityDaoCassandraImpl implements VersionableEntityDao {
             Map<String, Object> columnNameToValue = new HashMap<>();
             for (String columnName : columnNames) {
                 if (metadata.getVersionIdentifierName().equals(columnName)) {
-                    columnValues.add(newVersion);
+                    columnValues.add(toCqlVersion(newVersion));
                     columnNameToValue.put(columnName, newVersion.toString());
                 } else {
                     Object value = row.getObject(columnName);
@@ -92,7 +97,7 @@ class VersionableEntityDaoCassandraImpl implements VersionableEntityDao {
         deleteRowsUniqueValues(metadata, entityId, versionToDelete);
         String deleteCql = String
             .format("delete from %s where %s=? and %s=?", metadata.getName(), metadata.getIdentifierName(), metadata.getVersionIdentifierName());
-        noSqlDb.execute(deleteCql, entityId, versionToDelete);
+        noSqlDb.execute(deleteCql, entityId, toCqlVersion(versionToDelete));
     }
 
     @Override
@@ -106,7 +111,17 @@ class VersionableEntityDaoCassandraImpl implements VersionableEntityDao {
         Logger.debug("selectCql", selectCql);
         Logger.debug("entityId", entityId);
         Logger.debug("version", version);
-        return noSqlDb.execute(selectCql, entityId, version);
+        return noSqlDb.execute(selectCql, entityId, toCqlVersion(version));
+    }
+
+    private UdtValue toCqlVersion(Version version) {
+        if (version == null) {
+            return null;
+        }
+        CqlIdentifier keyspace = noSqlDb.getSession().getKeyspace().orElseThrow();
+        UserDefinedType type = noSqlDb.getSession().getMetadata().getKeyspace(keyspace).orElseThrow()
+            .getUserDefinedType("version").orElseThrow();
+        return type.newValue().setInt("major", version.getMajor()).setInt("minor", version.getMinor());
     }
 
     private void initRowUniqueValues(List<UniqueValueMetadata> metadata, Map<String, Object> columnNameToValue) {
@@ -130,7 +145,8 @@ class VersionableEntityDaoCassandraImpl implements VersionableEntityDao {
             return;
         }
         ResultSet rows = loadVersionRows(metadata, entityId, version);
-        List<String> columnNames = rows.getColumnDefinitions().asList().stream().map(ColumnDefinitions.Definition::getName)
+        List<String> columnNames = StreamSupport.stream(rows.getColumnDefinitions().spliterator(), false).map(ColumnDefinition::getName)
+                .map(CqlIdentifier::asInternal)
             .collect(Collectors.toList());
         for (Row row : rows) {
             Map<String, Object> columnNameToValue = columnNames.stream().filter(name -> row.getObject(name) != null).collect(Collectors

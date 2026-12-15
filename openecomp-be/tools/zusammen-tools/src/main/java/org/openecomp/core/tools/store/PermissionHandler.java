@@ -19,11 +19,14 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,7 +38,7 @@ import org.openecomp.sdc.itempermissions.type.ItemPermissionsEntity;
 public class PermissionHandler {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static PermissionAccessor accessor = noSqlDb.getMappingManager().createAccessor(PermissionAccessor.class);
+    private static PermissionAccessor accessor = new PermissionHandler_PermissionAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     public Optional<String> getItemUserPermission(String itemId, String user) {
         ResultSet resultSet = accessor.getItemUserPermission(itemId, user);
@@ -59,19 +62,26 @@ public class PermissionHandler {
         return accessor.getAll().all();
     }
 
-    @Accessor
+    @Mapper
+    interface PermissionAccessorMapper {
+
+        @DaoFactory
+        PermissionAccessor dao();
+    }
+
+    @Dao
     interface PermissionAccessor {
 
-        @Query("INSERT into dox.item_permissions (item_id,user_id,permission)  VALUES (?,?,?)")
+        @Query(value = "INSERT into dox.item_permissions (item_id,user_id,permission)  VALUES (:permission,:itemId,:userId)", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void setItemUserPermission(String permission, String itemId, String userId);
 
-        @Query("SELECT permission FROM dox.item_permissions WHERE item_id=? AND user_id=?")
+        @Query("SELECT permission FROM dox.item_permissions WHERE item_id=:itemId AND user_id=:userId")
         ResultSet getItemUserPermission(String itemId, String userId);
 
         @Query("SELECT * from dox.item_permissions")
-        Result<ItemPermissionsEntity> getAll();
+        PagingIterable<ItemPermissionsEntity> getAll();
 
-        @Query("update dox.user_permission_items set item_list=item_list+? WHERE user_id = ? AND permission = ?")
+        @Query(value = "update dox.user_permission_items set item_list=item_list+:items WHERE user_id = :userId AND permission = :permission", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void addItem(Set<String> items, String userId, String permission);
     }
 }

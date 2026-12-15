@@ -15,11 +15,6 @@
  */
 package org.openecomp.core.model.types;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import com.google.common.io.ByteStreams;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -32,23 +27,15 @@ import org.openecomp.sdc.versioning.dao.types.Version;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "vsp_service_template")
 public class ServiceTemplateEntity implements ServiceElementEntity {
 
     private static final String ENTITY_TYPE = "Vendor Software Product Service model";
 
-    @PartitionKey
-    @Column(name = "vsp_id")
     public String id;
-    @PartitionKey(value = 1)
-    @Frozen
+
     public Version version;
-    @ClusteringColumn
-    @Column(name = "name")
     public String name;
-    @Column(name = "content_data")
     public ByteBuffer contentData;
-    @Column(name = "base_name")
     private String baseName;
 
     /**

@@ -19,27 +19,46 @@
  */
 package org.openecomp.core.tools.loaders;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.type.codec.ExtraTypeCodecs;
+import com.datastax.oss.driver.api.core.type.codec.registry.MutableCodecRegistry;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
 import java.util.Collection;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.sdc.versioning.dao.types.VersionInfoEntity;
+import org.openecomp.sdc.versioning.dao.types.VersionStatus;
 
 public class VersionInfoCassandraLoader {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static VersionInfoAccessor accessor = noSqlDb.getMappingManager().createAccessor(VersionInfoAccessor.class);
+    private static final VersionInfoAccessor accessor;
+
+    static {
+        CqlSession session = noSqlDb.getSession();
+        ((MutableCodecRegistry) session.getContext().getCodecRegistry()).register(ExtraTypeCodecs.enumNamesOf(VersionStatus.class));
+        accessor = new VersionInfoCassandraLoader_VersionInfoAccessorMapperBuilder(session).build().dao();
+    }
 
     public static Collection<VersionInfoEntity> list() {
         return accessor.getAll().all();
     }
 
-    @Accessor
+    @Mapper
+    interface VersionInfoAccessorMapper {
+
+        @DaoFactory
+        VersionInfoAccessor dao();
+    }
+
+    @Dao
     interface VersionInfoAccessor {
 
         @Query("select * from version_info ")
-        Result<VersionInfoEntity> getAll();
+        PagingIterable<VersionInfoEntity> getAll();
     }
 }

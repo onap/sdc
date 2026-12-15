@@ -19,13 +19,11 @@
  */
 package org.openecomp.sdc.versioning.dao.types;
 
-import com.datastax.driver.mapping.annotations.UDT;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@UDT(name = "versionable_entity_id", keyspace = "dox")
 @Getter
 @Setter
 @NoArgsConstructor
