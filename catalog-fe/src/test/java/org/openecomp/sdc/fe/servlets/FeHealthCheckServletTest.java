@@ -28,7 +28,6 @@ import org.openecomp.sdc.fe.impl.HealthCheckService;
 
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.Response;
 
 import static org.junit.Assert.assertEquals;
@@ -48,8 +47,6 @@ public class FeHealthCheckServletTest {
     @Mock
     private ServletContext servletContext;
 
-    @Mock
-    private HttpSession session;
 
     @Mock
     private HttpServletRequest request;
@@ -59,8 +56,7 @@ public class FeHealthCheckServletTest {
         // given
         when(healthCheckService.getFeHealth()).thenReturn(response);
         when(servletContext.getAttribute(eq(HEALTH_CHECK_SERVICE_ATTR))).thenReturn(healthCheckService);
-        when(session.getServletContext()).thenReturn(servletContext);
-        when(request.getSession()).thenReturn(session);
+        when(request.getServletContext()).thenReturn(servletContext);
 
         // when
         final Response healthCheck = healthCheckServlet.getFEandBeHealthCheck(request);
