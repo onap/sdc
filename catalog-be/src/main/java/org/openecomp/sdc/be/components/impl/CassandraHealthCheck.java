@@ -21,20 +21,18 @@
  */
 package org.openecomp.sdc.be.components.impl;
 
-import com.datastax.driver.core.KeyspaceMetadata;
-import com.datastax.driver.core.Metadata;
-import com.datastax.driver.core.Session;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.metadata.NodeState;
+import com.datastax.oss.driver.api.core.metadata.schema.KeyspaceMetadata;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import javax.annotation.PostConstruct;
@@ -52,153 +50,129 @@ public class CassandraHealthCheck {
     private static final Logger log = Logger.getLogger(CassandraHealthCheck.class);
     private final Set<String> sdcKeyspaces = new HashSet<>();
     private String localDataCenterName;
-    private int HC_FormulaNumber;
-    private SdcSchemaUtils sdcSchemaUtils;
-    private volatile Session session;
-    private Future<Session> pendingSession;
+    private final SdcSchemaUtils sdcSchemaUtils;
+    private CqlSession session;
+    private CompletableFuture<CqlSession> pendingSession;
+    private boolean closed;
     long sessionTimeoutMillis = TimeUnit.SECONDS.toMillis(10);
+
+    public CassandraHealthCheck() {
+        this(new SdcSchemaUtils());
+    }
+
+    CassandraHealthCheck(SdcSchemaUtils sdcSchemaUtils) {
+        this.sdcSchemaUtils = sdcSchemaUtils;
+    }
 
     @PostConstruct
     private void init() {
-        //Initialize local data center name - this field must be filled by DevOps
         localDataCenterName = ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().getLocalDataCenter();
         if (GeneralUtility.isEmptyString(localDataCenterName)) {
             log.error("localDataCenter Name in configuration.yaml is missing.");
             return;
         }
-        //Collect all SDC keyspaces
         for (Table table : Table.values()) {
-            sdcKeyspaces.add(table.getTableDescription().getKeyspace());
+            sdcKeyspaces.add(CqlIdentifier.fromCql(table.getTableDescription().getKeyspace()).asInternal());
         }
         String janusGraphCfgFile = ConfigurationManager.getConfigurationManager().getConfiguration().getJanusGraphCfgFile();
         Properties prop = new Properties();
         try (final InputStream janusGraphProp = new FileInputStream(janusGraphCfgFile)) {
-            //load a properties file
             prop.load(janusGraphProp);
-            //Add janusgraph keyspace
-            String janusGraphKeyspace = prop.getProperty("storage.cassandra.keyspace");
+            String janusGraphKeyspace = graphKeyspace(prop);
             if (!GeneralUtility.isEmptyString(janusGraphKeyspace)) {
-                sdcKeyspaces.add(janusGraphKeyspace);
+                sdcKeyspaces.add(CqlIdentifier.fromCql(janusGraphKeyspace).asInternal());
             }
         } catch (Exception e) {
             log.error("Failed to open janusGraph.properties file , url is : {}", janusGraphCfgFile, e);
         }
         log.info("All sdc keyspaces are : {}", sdcKeyspaces);
-        sdcSchemaUtils = new SdcSchemaUtils();
-        //Calculate the Formula of Health Check
-        try {
-            log.debug("creating cluster for Cassandra Health Check.");
-            //Create cluster from nodes in cassandra configuration
-            Metadata metadata = sdcSchemaUtils.getMetadata();
-            if (metadata == null) {
-                log.error("Failure get cassandra metadata.");
-                return;
-            }
-            log.debug("Cluster Metadata: {}", metadata);
-            List<KeyspaceMetadata> keyspaces = metadata.getKeyspaces();
-            List<Integer> replactionFactorList = new ArrayList<>();
-            //Collect the keyspaces Replication Factor of current localDataCenter
-            for (KeyspaceMetadata keyspace : keyspaces) {
-                if (sdcKeyspaces.contains(keyspace.getName())) {
-                    log.debug("keyspace : {} , replication: {}", keyspace.getName(), keyspace.getReplication());
-                    Map<String, String> replicationOptions = keyspace.getReplication();
-                    //In 1 site with one data center
-                    if (replicationOptions.containsKey("replication_factor")) {
-                        replactionFactorList.add(Integer.parseInt(replicationOptions.get("replication_factor")));
-                    }
-                    //In multiple sites with some data center
-                    else if (replicationOptions.containsKey(localDataCenterName)) {
-                        replactionFactorList.add(Integer.parseInt(replicationOptions.get(localDataCenterName)));
-                    }
-                }
-            }
-            if (replactionFactorList.isEmpty()) {
-                log.error("Replication factor NOT found in all keyspaces");
-                return;
-            }
-            int maxReplicationFactor = Collections.max(replactionFactorList);
-            log.debug("maxReplication Factor is: {}", maxReplicationFactor);
-            int localQuorum = maxReplicationFactor / 2 + 1;
-            log.debug("localQuorum is: {}", localQuorum);
-            HC_FormulaNumber = maxReplicationFactor - localQuorum;
-            log.debug("Health Check formula : Replication Factor – Local_Quorum = {}", HC_FormulaNumber);
-        } catch (Exception e) {
-            log.error("create cassandra cluster failed with exception.", e);
-        }
+    }
+
+    static String graphKeyspace(Properties properties) {
+        return properties.getProperty("storage.cql.keyspace", properties.getProperty("storage.cassandra.keyspace"));
     }
 
     public boolean getCassandraStatus() {
         if (GeneralUtility.isEmptyString(localDataCenterName)) {
-            log.error("localDataCenter Name in configuration.yaml is missing.");
             return false;
         }
         try {
-            // The session is kept open across health checks on purpose: opening one costs a connection pool to every
-            // node in the data center, and closing it tears the pools down again. Doing that per check added ~175ms to
-            // every cycle. The driver needs the pools to keep the host up/down state this check reads current.
-            if (session == null || session.isClosed()) {
-                session = awaitSession();
-            }
-            log.debug("The cassandra session is {}", session);
-            if (session == null) {
-                log.error("Failed to connect to cassandra ");
+            CqlSession connected = sessionAttempt().get(sessionTimeoutMillis, TimeUnit.MILLISECONDS);
+            if (connected == null || connected.isClosed()) {
                 return false;
             }
-            Metadata metadata = sdcSchemaUtils.getMetadata();
-            if (metadata == null) {
-                log.error("Failure get cassandra metadata.");
+            var metadata = connected.getMetadata();
+            int replicationFactor = metadata.getKeyspaces().values().stream()
+                .filter(keyspace -> sdcKeyspaces.contains(keyspace.getName().asInternal()))
+                .mapToInt(this::getReplicationFactor)
+                .max()
+                .orElse(0);
+            if (replicationFactor == 0) {
+                log.error("No replication factor found for SDC keyspaces in datacenter {}", localDataCenterName);
                 return false;
             }
-            log.debug("The number of cassandra nodes is:{}", metadata.getAllHosts().size());
-            //Count the number of data center nodes that are down
-            Long downHostsNumber = metadata.getAllHosts().stream().filter(x -> x.getDatacenter().equals(localDataCenterName) && !x.isUp()).count();
-            if(downHostsNumber > 0) {
-                log.warn("{} cassandra nodes are down", downHostsNumber);
-            } else {
-                log.debug("The cassandra down nodes number is {}", downHostsNumber);
+            int localQuorum = replicationFactor / 2 + 1;
+            long downNodes = metadata.getNodes().values().stream()
+                .filter(node -> localDataCenterName.equals(node.getDatacenter()) && node.getState() != NodeState.UP)
+                .count();
+            if (downNodes > 0) {
+                log.warn("{} Cassandra nodes are down in datacenter {}", downNodes, localDataCenterName);
             }
-            return HC_FormulaNumber >= downHostsNumber;
+            return downNodes <= replicationFactor - localQuorum;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return false;
-        } catch (Exception e) {
-            log.error("create cassandra cluster failed with exception.", e);
-            return false;
-        }
-    }
-
-    /**
-     * Opening a session has no time bound of its own, and a health check that blocks on it never completes again. An
-     * attempt that is still running is awaited again on the next check rather than started anew.
-     */
-    private Session awaitSession() throws InterruptedException {
-        if (pendingSession == null) {
-            pendingSession = sdcSchemaUtils.connectAsync();
-            if (pendingSession == null) {
-                return null;
-            }
-        }
-        try {
-            Session connected = pendingSession.get(sessionTimeoutMillis, TimeUnit.MILLISECONDS);
-            pendingSession = null;
-            return connected;
         } catch (TimeoutException e) {
             log.error("Cassandra session not established within {} ms", sessionTimeoutMillis);
         } catch (ExecutionException e) {
-            pendingSession = null;
-            log.error("Failed to connect to cassandra", e.getCause());
+            log.error("Failed to connect to Cassandra", e.getCause());
+        } catch (RuntimeException e) {
+            log.error("Failed to check Cassandra health", e);
         }
-        return null;
+        return false;
+    }
+
+    private int getReplicationFactor(KeyspaceMetadata keyspace) {
+        Map<String, String> replication = keyspace.getReplication();
+        return Integer.parseInt(replication.getOrDefault("replication_factor", replication.getOrDefault(localDataCenterName, "0")));
+    }
+
+    private synchronized CompletableFuture<CqlSession> sessionAttempt() {
+        if (closed) {
+            return CompletableFuture.completedFuture(null);
+        }
+        if (session != null && !session.isClosed()) {
+            return CompletableFuture.completedFuture(session);
+        }
+        if (pendingSession == null) {
+            var attempt = sdcSchemaUtils.connectAsync();
+            pendingSession = attempt;
+            attempt.whenComplete(this::recordSession);
+            return attempt;
+        }
+        return pendingSession;
+    }
+
+    private synchronized void recordSession(CqlSession established, Throwable failure) {
+        pendingSession = null;
+        if (established != null) {
+            if (closed) {
+                established.closeAsync();
+            } else {
+                session = established;
+            }
+        }
     }
 
     @PreDestroy
     public void closeClient() {
-        if (session != null) {
-            session.close();
+        CqlSession toClose;
+        synchronized (this) {
+            closed = true;
+            toClose = session;
+            session = null;
         }
-        if (sdcSchemaUtils != null) {
-            sdcSchemaUtils.closeCluster();
+        if (toClose != null) {
+            toClose.close();
         }
-        log.info("** sdcSchemaUtils cluster closed");
     }
 }

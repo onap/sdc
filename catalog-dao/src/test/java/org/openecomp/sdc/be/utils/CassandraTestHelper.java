@@ -22,8 +22,10 @@
  */
 package org.openecomp.sdc.be.utils;
 
-import com.datastax.driver.core.Cluster;
-import java.net.InetSocketAddress;
+import com.datastax.oss.driver.api.core.CqlSession;
+import java.util.List;
+import org.openecomp.sdc.be.config.Configuration.CassandrConfig;
+import org.openecomp.sdc.be.dao.cassandra.CassandraSessionFactory;
 import org.testcontainers.cassandra.CassandraContainer;
 
 public class CassandraTestHelper {
@@ -40,8 +42,16 @@ public class CassandraTestHelper {
         }
     }
 
-    public static Cluster createCluster() {
-        InetSocketAddress contactPoint = CASSANDRA.getContactPoint();
-        return Cluster.builder().addContactPoint(contactPoint.getHostString()).withPort(contactPoint.getPort()).build();
+    public static CqlSession createSession() {
+        return new CassandraSessionFactory(configuration()).createSession();
+    }
+
+    public static CassandrConfig configuration() {
+        var config = new CassandrConfig();
+        var contactPoint = CASSANDRA.getContactPoint();
+        config.setCassandraHosts(List.of(contactPoint.getHostString()));
+        config.setCassandraPort(contactPoint.getPort());
+        config.setLocalDataCenter(CASSANDRA.getLocalDatacenter());
+        return config;
     }
 }

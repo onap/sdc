@@ -19,15 +19,23 @@
 
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Param;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import org.openecomp.sdc.be.data.model.ToscaImportByModel;
 
-@Accessor
+@Dao
 public interface ToscaImportByModelAccessor {
 
-    @Query("SELECT * FROM sdcartifact.tosca_import_by_model WHERE model_id = :modelId")
-    Result<ToscaImportByModel> findAllByModel(@Param("modelId") String modelId);
+    @Query("SELECT * FROM sdcartifact.tosca_import_by_model WHERE model_id = :modelid")
+    PagingIterable<ToscaImportByModel> findAllByModel(String modelid);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+    void save(ToscaImportByModel value);
+
+    @Delete(entityClass = ToscaImportByModel.class)
+    void delete(String modelId, String fullPath);
 }
