@@ -19,18 +19,33 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Param;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
+import java.util.function.UnaryOperator;
+import org.openecomp.sdc.be.resources.data.DAOArtifactData;
 
 /**
  * Created by chaya on 7/5/2017.
  */
-@Accessor
+@Dao
 public interface ArtifactAccessor {
 
     // *****  get the number of artifacts with a specific id
-    @Query("SELECT COUNT(*) FROM sdcartifact.resources WHERE ID = :uniqueId")
-    ResultSet getNumOfArtifactsById(@Param("uniqueId") String uniqueId);
+    @Query("SELECT COUNT(*) FROM sdcartifact.resources WHERE ID = :uniqueid")
+    ResultSet getNumOfArtifactsById(String uniqueid);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DAOArtifactData value);
+
+    @Select
+    DAOArtifactData get(String id, UnaryOperator<BoundStatementBuilder> attributes);
+
+    @Delete(entityClass = DAOArtifactData.class)
+    void delete(String id);
 }

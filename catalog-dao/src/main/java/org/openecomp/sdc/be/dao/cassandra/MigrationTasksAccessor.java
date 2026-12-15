@@ -17,22 +17,27 @@
  * limitations under the License.
  * ============LICENSE_END=========================================================
  */
-package org.openecomp.sdc.asdctool.migration.dao;
+package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Param;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
+import org.openecomp.sdc.be.resources.data.MigrationTaskEntry;
 
-@Accessor
+@Dao
 public interface MigrationTasksAccessor {
 
-    @Query("SELECT minor_version FROM sdcrepository.migrationTasks WHERE major_version = :majorVersion order by minor_version desc limit 1")
-    ResultSet getLatestMinorVersion(@Param("majorVersion") Long majorVersion);
+    @Query("SELECT minor_version FROM sdcrepository.migrationTasks WHERE major_version = :majorversion order by minor_version desc limit 1")
+    ResultSet getLatestMinorVersion(Long majorversion);
 
     @Query("SELECT major_version FROM sdcrepository.migrationTasks")
     ResultSet getLatestMajorVersion();
 
-    @Query("DELETE FROM sdcrepository.migrationTasks WHERE major_version = :majorVersion")
-    void deleteTasksForMajorVersion(@Param("majorVersion") Long majorVersion);
+    @Query("DELETE FROM sdcrepository.migrationTasks WHERE major_version = :majorversion")
+    void deleteTasksForMajorVersion(Long majorversion);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+    void save(MigrationTaskEntry value);
 }

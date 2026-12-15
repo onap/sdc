@@ -23,18 +23,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
 import fj.data.Either;
 import java.util.List;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -61,13 +61,13 @@ class ToscaModelImportCassandraDaoTest {
     @Test
     void findAllByModelTest() {
         final var toscaImportByModelAccessorMock = mock(ToscaImportByModelAccessor.class);
-        toscaModelImportCassandraDao = new ToscaModelImportCassandraDao(toscaImportByModelAccessorMock, null);
+        toscaModelImportCassandraDao = new ToscaModelImportCassandraDao(toscaImportByModelAccessorMock);
         final var modelId = "modelId";
         final ToscaImportByModel toscaImportByModel1 = new ToscaImportByModel();
         final ToscaImportByModel toscaImportByModel2 = new ToscaImportByModel();
         final List<ToscaImportByModel> expectedImportModelList = List.of(toscaImportByModel1, toscaImportByModel2);
 
-        final Result<ToscaImportByModel> result = mock(Result.class);
+        final PagingIterable<ToscaImportByModel> result = mock(PagingIterable.class);
         when(result.all()).thenReturn(expectedImportModelList);
         when(toscaImportByModelAccessorMock.findAllByModel(modelId)).thenReturn(result);
 
@@ -80,8 +80,7 @@ class ToscaModelImportCassandraDaoTest {
     @Test
     void importAllTest() {
         final var toscaImportByModelAccessorMock = mock(ToscaImportByModelAccessor.class);
-        final Mapper<ToscaImportByModel> toscaImportByModelMapperMock = mock(Mapper.class);
-        toscaModelImportCassandraDao = new ToscaModelImportCassandraDao(toscaImportByModelAccessorMock, toscaImportByModelMapperMock);
+        toscaModelImportCassandraDao = new ToscaModelImportCassandraDao(toscaImportByModelAccessorMock);
 
         final var modelId = "modelId";
         final var toscaImportByModel1 = createToscaModelByImport(modelId, "path/model/1");
@@ -91,34 +90,36 @@ class ToscaModelImportCassandraDaoTest {
         final var importModelList = List.of(toscaImportByModel1, toscaImportByModel2, toscaImportByModel3);
 
         final var toscaImportByModelDatabase1 = createToscaModelByImport(modelId, "toscaImportByModelDatabase1");
-        final Result<ToscaImportByModel> findAllByModelResult = mock(Result.class);
+        final PagingIterable<ToscaImportByModel> findAllByModelResult = mock(PagingIterable.class);
         when(findAllByModelResult.all()).thenReturn(List.of(toscaImportByModel1, toscaImportByModelDatabase1));
         when(toscaImportByModelAccessorMock.findAllByModel(modelId)).thenReturn(findAllByModelResult);
 
         toscaModelImportCassandraDao.replaceImports(modelId, importModelList);
 
-        verify(toscaImportByModelMapperMock).save(toscaImportByModel1);
-        verify(toscaImportByModelMapperMock).save(toscaImportByModel2);
-        verify(toscaImportByModelMapperMock).save(toscaImportByModel3);
-        verify(toscaImportByModelMapperMock, never()).save(toscaImportByModelWrongModel);
-        verify(toscaImportByModelMapperMock).delete(toscaImportByModelDatabase1.getModelId(), toscaImportByModelDatabase1.getFullPath());
-        verify(toscaImportByModelMapperMock, never()).delete(toscaImportByModel1.getModelId(), toscaImportByModel1.getFullPath());
-        verify(toscaImportByModelMapperMock, never()).delete(toscaImportByModel2.getModelId(), toscaImportByModel2.getFullPath());
-        verify(toscaImportByModelMapperMock, never()).delete(toscaImportByModel3.getModelId(), toscaImportByModel3.getFullPath());
-        verify(toscaImportByModelMapperMock, never()).delete(toscaImportByModelWrongModel.getModelId(), toscaImportByModelWrongModel.getFullPath());
+        verify(toscaImportByModelAccessorMock).save(toscaImportByModel1);
+        verify(toscaImportByModelAccessorMock).save(toscaImportByModel2);
+        verify(toscaImportByModelAccessorMock).save(toscaImportByModel3);
+        verify(toscaImportByModelAccessorMock, never()).save(toscaImportByModelWrongModel);
+        verify(toscaImportByModelAccessorMock).delete(toscaImportByModelDatabase1.getModelId(), toscaImportByModelDatabase1.getFullPath());
+        verify(toscaImportByModelAccessorMock, never()).delete(toscaImportByModel1.getModelId(), toscaImportByModel1.getFullPath());
+        verify(toscaImportByModelAccessorMock, never()).delete(toscaImportByModel2.getModelId(), toscaImportByModel2.getFullPath());
+        verify(toscaImportByModelAccessorMock, never()).delete(toscaImportByModel3.getModelId(), toscaImportByModel3.getFullPath());
+        verify(toscaImportByModelAccessorMock, never()).delete(toscaImportByModelWrongModel.getModelId(), toscaImportByModelWrongModel.getFullPath());
     }
 
     @Test
     void initSuccessTest() {
-        toscaModelImportCassandraDao = new ToscaModelImportCassandraDao(cassandraClient);
+        toscaModelImportCassandraDao = spy(new ToscaModelImportCassandraDao(cassandraClient));
         when(cassandraClient.isConnected()).thenReturn(true);
-        final Session sessionMock = mock(Session.class);
-        final MappingManager mappingManagerMock = mock(MappingManager.class);
-        when(cassandraClient.connect(AuditingTypesConstants.ARTIFACT_KEYSPACE)).thenReturn(Either.left(new ImmutablePair<>(sessionMock, mappingManagerMock)));
+        var keyspace = AuditingTypesConstants.ARTIFACT_KEYSPACE;
+        when(cassandraClient.connect(keyspace)).thenReturn(Either.left(mock(CqlSession.class)));
+        var mapper = mock(CatalogMapper.class);
+        doReturn(mapper).when(toscaModelImportCassandraDao).mapper();
+
         toscaModelImportCassandraDao.init();
-        verify(cassandraClient).connect(AuditingTypesConstants.ARTIFACT_KEYSPACE);
-        verify(mappingManagerMock).mapper(ToscaImportByModel.class);
-        verify(mappingManagerMock).createAccessor(ToscaImportByModelAccessor.class);
+
+        verify(cassandraClient).connect(keyspace);
+        verify(mapper).toscaImports(CqlIdentifier.fromCql(keyspace));
     }
 
     @Test

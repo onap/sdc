@@ -20,15 +20,14 @@
 
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
 import fj.data.Either;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.openecomp.sdc.be.dao.api.ActionStatus;
@@ -40,6 +39,7 @@ import java.util.List;
 public class AuditCassandraDaoTest {
 
 	@InjectMocks
+	@Spy
 	AuditCassandraDao testSubject;
 
 	@Mock
@@ -51,12 +51,18 @@ public class AuditCassandraDaoTest {
 	@Before
 	public void setUp() throws Exception {
 		MockitoAnnotations.openMocks(this);
+		Mockito.when(client.isConnected()).thenReturn(true);
+		Mockito.when(client.connect(Mockito.anyString())).thenReturn(Either.left(Mockito.mock(CqlSession.class)));
+		var mapper = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mapper).when(testSubject).mapper();
+		Mockito.when(mapper.audit(Mockito.any())).thenReturn(auditAccessor);
+		testSubject.init();
 	}
 
 	@Test(expected = RuntimeException.class)
 	public void testInit() throws Exception {
 		Mockito.when(client.isConnected()).thenReturn(true);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either
+		Either<CqlSession, CassandraOperationStatus> value = Either
 				.right(CassandraOperationStatus.CLUSTER_NOT_CONNECTED);
 		Mockito.when(client.connect(Mockito.anyString())).thenReturn(value);
 		testSubject.init();
@@ -73,7 +79,7 @@ public class AuditCassandraDaoTest {
 		String did = "";
 		Either<List<DistributionStatusEvent>, ActionStatus> result;
 
-		Result<DistributionStatusEvent> value = Mockito.mock(Result.class);
+		PagingIterable<DistributionStatusEvent> value = Mockito.mock(PagingIterable.class);
 		LinkedList<DistributionStatusEvent> value2 = new LinkedList<>();
 		value2.add(new DistributionStatusEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -111,7 +117,7 @@ public class AuditCassandraDaoTest {
 		String status = "";
 		Either<List<DistributionDeployEvent>, ActionStatus> result;
 
-		Result<DistributionDeployEvent> value = Mockito.mock(Result.class);
+		PagingIterable<DistributionDeployEvent> value = Mockito.mock(PagingIterable.class);
 		LinkedList<DistributionDeployEvent> value2 = new LinkedList<>();
 		value2.add(new DistributionDeployEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -129,7 +135,7 @@ public class AuditCassandraDaoTest {
 		String status = "";
 		Either<List<DistributionDeployEvent>, ActionStatus> result;
 
-		Result<DistributionDeployEvent> value = Mockito.mock(Result.class);
+		PagingIterable<DistributionDeployEvent> value = Mockito.mock(PagingIterable.class);
 		LinkedList<DistributionDeployEvent> value2 = new LinkedList<>();
 		value2.add(new DistributionDeployEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -170,7 +176,7 @@ public class AuditCassandraDaoTest {
 		String action = "";
 		Either<List<ResourceAdminEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -199,7 +205,7 @@ public class AuditCassandraDaoTest {
 		String action = "";
 		Either<List<DistributionNotificationEvent>, ActionStatus> result;
 
-		Result<DistributionNotificationEvent> value = Mockito.mock(Result.class);
+		PagingIterable<DistributionNotificationEvent> value = Mockito.mock(PagingIterable.class);
 		List<DistributionNotificationEvent> value2 = new LinkedList<>();
 		value2.add(new DistributionNotificationEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -238,7 +244,7 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<ResourceAdminEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -271,7 +277,7 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<? extends AuditingGenericEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -286,13 +292,13 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<? extends AuditingGenericEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
 		Mockito.when(auditAccessor.getServiceDistributionStatus(Mockito.anyString())).thenReturn(value);
 
-		Result<DistributionDeployEvent> value3 = Mockito.mock(Result.class);
+		PagingIterable<DistributionDeployEvent> value3 = Mockito.mock(PagingIterable.class);
 		List<DistributionDeployEvent> value4 = new LinkedList<>();
 		value4.add(new DistributionDeployEvent());
 		Mockito.when(value3.all()).thenReturn(value4);
@@ -307,20 +313,20 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<? extends AuditingGenericEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
 		Mockito.when(auditAccessor.getServiceDistributionStatus(Mockito.anyString())).thenReturn(value);
 
-		Result<DistributionDeployEvent> value3 = Mockito.mock(Result.class);
+		PagingIterable<DistributionDeployEvent> value3 = Mockito.mock(PagingIterable.class);
 		List<DistributionDeployEvent> value4 = new LinkedList<>();
 		value4.add(new DistributionDeployEvent());
 		Mockito.when(value3.all()).thenReturn(value4);
 		Mockito.when(auditAccessor.getServiceDistributionDeploy(Mockito.anyString())).thenReturn(value3);
 
 		
-		Result<DistributionNotificationEvent> value5 = Mockito.mock(Result.class);
+		PagingIterable<DistributionNotificationEvent> value5 = Mockito.mock(PagingIterable.class);
 		List<DistributionNotificationEvent> value6 = new LinkedList<>();
 		value6.add(new DistributionNotificationEvent());
 		Mockito.when(value5.all()).thenReturn(value6);
@@ -335,13 +341,13 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<? extends AuditingGenericEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
 		Mockito.when(auditAccessor.getServiceDistributionStatus(Mockito.anyString())).thenReturn(value);
 
-		Result<DistributionDeployEvent> value3 = Mockito.mock(Result.class);
+		PagingIterable<DistributionDeployEvent> value3 = Mockito.mock(PagingIterable.class);
 		List<DistributionDeployEvent> value4 = new LinkedList<>();
 		value4.add(new DistributionDeployEvent());
 		Mockito.when(value3.all()).thenReturn(value4);
@@ -358,7 +364,7 @@ public class AuditCassandraDaoTest {
 		String serviceInstanceId = "";
 		Either<List<? extends AuditingGenericEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -406,7 +412,7 @@ public class AuditCassandraDaoTest {
 		String prevVersion = "";
 		Either<List<ResourceAdminEvent>, ActionStatus> result;
 		
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);
@@ -444,7 +450,7 @@ public class AuditCassandraDaoTest {
 		String currVersion = "";
 		Either<List<ResourceAdminEvent>, ActionStatus> result;
 
-		Result<ResourceAdminEvent> value = Mockito.mock(Result.class);
+		PagingIterable<ResourceAdminEvent> value = Mockito.mock(PagingIterable.class);
 		List<ResourceAdminEvent> value2 = new LinkedList<>();
 		value2.add(new ResourceAdminEvent());
 		Mockito.when(value.all()).thenReturn(value2);

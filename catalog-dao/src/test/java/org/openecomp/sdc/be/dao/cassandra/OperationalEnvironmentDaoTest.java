@@ -20,15 +20,14 @@
 
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
 import fj.data.Either;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.openecomp.sdc.be.datatypes.enums.EnvironmentStatusEnum;
@@ -41,6 +40,7 @@ import static org.junit.Assert.assertTrue;
 public class OperationalEnvironmentDaoTest {
 
 	@InjectMocks
+	@Spy
 	OperationalEnvironmentDao testSubject;
 
 	@Mock
@@ -58,10 +58,10 @@ public class OperationalEnvironmentDaoTest {
 		testSubject.init();
 		
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		testSubject.init();
 	}
@@ -73,7 +73,7 @@ public class OperationalEnvironmentDaoTest {
 		testSubject.init();
 
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either
+		Either<CqlSession, CassandraOperationStatus> value = Either
 				.right(CassandraOperationStatus.CLUSTER_NOT_CONNECTED);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		try {
@@ -118,10 +118,10 @@ public class OperationalEnvironmentDaoTest {
 		result = testSubject.deleteAll();
 		
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		testSubject.init();
 		
@@ -142,14 +142,14 @@ public class OperationalEnvironmentDaoTest {
 		Either<List<OperationalEnvironmentEntry>, CassandraOperationStatus> result;
 		
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		OperationalEnvironmentsAccessor value2 = Mockito.mock(OperationalEnvironmentsAccessor.class);
-		Mockito.when(mappMock.createAccessor(OperationalEnvironmentsAccessor.class)).thenReturn(value2);
-		Result<OperationalEnvironmentEntry> value3 = Mockito.mock(Result.class);
+		Mockito.when(mappMock.operationalEnvironments(Mockito.any())).thenReturn(value2);
+		PagingIterable<OperationalEnvironmentEntry> value3 = Mockito.mock(PagingIterable.class);
 		Mockito.when(value2.getByEnvironmentsStatus(Mockito.any(String.class))).thenReturn(value3);
 		testSubject.init();
 		
@@ -162,14 +162,14 @@ public class OperationalEnvironmentDaoTest {
 		Either<List<OperationalEnvironmentEntry>, CassandraOperationStatus> result;
 		
 		Mockito.when(clientMock.isConnected()).thenReturn(true);
-		Session sessMock = Mockito.mock(Session.class);
-		MappingManager mappMock = Mockito.mock(MappingManager.class);
-		ImmutablePair<Session, MappingManager> ipMock = ImmutablePair.of(sessMock, mappMock);
-		Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> value = Either.left(ipMock);
+		CqlSession sessMock = Mockito.mock(CqlSession.class);
+		CatalogMapper mappMock = Mockito.mock(CatalogMapper.class);
+		Mockito.doReturn(mappMock).when(testSubject).mapper();
+		Either<CqlSession, CassandraOperationStatus> value = Either.left(sessMock);
 		Mockito.when(clientMock.connect(Mockito.any())).thenReturn(value);
 		OperationalEnvironmentsAccessor value2 = Mockito.mock(OperationalEnvironmentsAccessor.class);
-		Mockito.when(mappMock.createAccessor(OperationalEnvironmentsAccessor.class)).thenReturn(value2);
-		Result<OperationalEnvironmentEntry> value3 = null;
+		Mockito.when(mappMock.operationalEnvironments(Mockito.any())).thenReturn(value2);
+		PagingIterable<OperationalEnvironmentEntry> value3 = null;
 		Mockito.when(value2.getByEnvironmentsStatus(Mockito.any(String.class))).thenReturn(value3);
 		testSubject.init();
 		
