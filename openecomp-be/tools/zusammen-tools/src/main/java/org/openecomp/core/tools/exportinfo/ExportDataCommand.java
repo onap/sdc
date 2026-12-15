@@ -22,27 +22,24 @@ package org.openecomp.core.tools.exportinfo;
 import static java.nio.file.Files.createDirectories;
 import static org.openecomp.core.tools.commands.CommandName.EXPORT;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.ResultSetFuture;
-import com.datastax.driver.core.Session;
+import com.datastax.oss.driver.api.core.CqlSession;
 import com.google.common.collect.Sets;
-import com.google.common.util.concurrent.FutureCallback;
-import com.google.common.util.concurrent.Futures;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.Option;
 import org.apache.commons.io.FileUtils;
@@ -73,28 +70,15 @@ public final class ExportDataCommand extends Command {
         options.addOption(Option.builder(ITEM_ID_OPTION).hasArg().argName("item id").desc("id of item to export, mandatory").build());
     }
 
-    private static void executeQuery(final Session session, final String query, final Set<String> filteredItems, final String filteredColumn,
-                                     final Set<String> vlms, final CountDownLatch donequerying, Executor executor) {
-        ResultSetFuture resultSetFuture = session.executeAsync(query);
-        Futures.addCallback(resultSetFuture, new FutureCallback<ResultSet>() {
-            @Override
-            public void onSuccess(ResultSet resultSet) {
-                try {
-                    Utils.printMessage(LOGGER, "Start to serialize " + query);
-                    new ExportSerializer().serializeResult(resultSet, filteredItems, filteredColumn, vlms);
-                    donequerying.countDown();
-                } catch (Exception e) {
-                    Utils.logError(LOGGER, "Serialization failed :" + query, e);
-                    System.exit(-1);
-                }
-            }
-
-            @Override
-            public void onFailure(Throwable t) {
-                Utils.logError(LOGGER, "Query failed :" + query, t);
-                System.exit(-1);
-            }
-        }, executor);
+    private static void exportTables(CqlSession session, List<String> queries, List<String> itemColumns, Set<String> items,
+                                     Set<String> referencedVlms, Executor executor) {
+        ExportSerializer serializer = new ExportSerializer();
+        CompletableFuture<?>[] exports = IntStream.range(0, queries.size()).mapToObj(i -> CompletableFuture.runAsync(() -> {
+            String query = queries.get(i);
+            Utils.printMessage(LOGGER, "Start to serialize " + query);
+            serializer.serializeResult(session.execute(query), items, itemColumns.get(i), referencedVlms);
+        }, executor)).toArray(CompletableFuture<?>[]::new);
+        CompletableFuture.allOf(exports).join();
     }
 
     private static void zipPath(final Path rootDir) throws ZipException {
@@ -126,7 +110,7 @@ public final class ExportDataCommand extends Command {
             CassandraConnectionInitializer.setCassandraConnectionPropertiesToSystem();
             Path rootDir = Paths.get(ImportProperties.ROOT_DIRECTORY);
             initDir(rootDir);
-            try (Session session = CassandraSessionFactory.getSession()) {
+            try (CqlSession session = CassandraSessionFactory.newCassandraSession()) {
                 final Set<String> filteredItems = Sets.newHashSet(cmd.getOptionValue(ITEM_ID_OPTION));
                 Set<String> fis = filteredItems.stream().map(fi -> fi.replaceAll("\\r", "")).collect(Collectors.toSet());
                 Map<String, List<String>> queries;
@@ -136,25 +120,18 @@ public final class ExportDataCommand extends Command {
                 }
                 List<String> queriesList = queries.get("queries");
                 List<String> itemsColumns = queries.get("item_columns");
-                Set<String> vlms = new HashSet<>();
-                CountDownLatch doneQueries = new CountDownLatch(queriesList.size());
+                Set<String> vlms = ConcurrentHashMap.newKeySet();
                 executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
-                for (int i = 0; i < queriesList.size(); i++) {
-                    executeQuery(session, queriesList.get(i), fis, itemsColumns.get(i), vlms, doneQueries, executor);
-                }
-                doneQueries.await();
+                exportTables(session, queriesList, itemsColumns, fis, vlms, executor);
                 if (!vlms.isEmpty()) {
-                    CountDownLatch doneVmls = new CountDownLatch(queriesList.size());
-                    for (int i = 0; i < queriesList.size(); i++) {
-                        executeQuery(session, queriesList.get(i), vlms, itemsColumns.get(i), null, doneVmls, executor);
-                    }
-                    doneVmls.await();
+                    exportTables(session, queriesList, itemsColumns, vlms, null, executor);
                 }
             }
             zipPath(rootDir);
             FileUtils.forceDelete(rootDir.toFile());
         } catch (Exception ex) {
             Utils.logError(LOGGER, ex);
+            return false;
         } finally {
             if (executor != null) {
                 executor.shutdown();

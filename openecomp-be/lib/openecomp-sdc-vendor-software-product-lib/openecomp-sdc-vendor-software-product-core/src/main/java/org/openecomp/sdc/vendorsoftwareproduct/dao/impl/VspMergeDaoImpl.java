@@ -28,12 +28,16 @@ import com.amdocs.zusammen.datatypes.SessionContext;
 import com.amdocs.zusammen.datatypes.item.Action;
 import com.amdocs.zusammen.datatypes.item.ElementContext;
 import com.amdocs.zusammen.datatypes.item.Resolution;
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.extras.codecs.enums.EnumNameCodec;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.core.type.codec.ExtraTypeCodecs;
+import com.datastax.oss.driver.api.core.type.codec.registry.MutableCodecRegistry;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
@@ -49,9 +53,9 @@ public class VspMergeDaoImpl implements VspMergeDao {
     private static final VspMergeHintAccessor accessor;
 
     static {
-        MappingManager mappingManager = NoSqlDbFactory.getInstance().createInterface().getMappingManager();
-        mappingManager.getSession().getCluster().getConfiguration().getCodecRegistry().register(new EnumNameCodec<>(Resolution.class));
-        accessor = mappingManager.createAccessor(VspMergeHintAccessor.class);
+        CqlSession session = NoSqlDbFactory.getInstance().createInterface().getSession();
+        ((MutableCodecRegistry) session.getContext().getCodecRegistry()).register(ExtraTypeCodecs.enumNamesOf(Resolution.class));
+        accessor = new VspMergeDaoImpl_VspMergeHintAccessorMapperBuilder(session).build().dao();
     }
 
     private ZusammenAdaptor zusammenAdaptor;
@@ -144,19 +148,26 @@ public class VspMergeDaoImpl implements VspMergeDao {
         return SessionContextProviderFactory.getInstance().createInterface().get().getUser().getUserId();
     }
 
-    @Accessor
+    @Mapper
+    interface VspMergeHintAccessorMapper {
+
+        @DaoFactory
+        VspMergeHintAccessor dao();
+    }
+
+    @Dao
     interface VspMergeHintAccessor {
 
-        @Query("SELECT model_id, model_resolution FROM vsp_merge_hint " + "WHERE space=? AND item_id=? AND version_id=?")
+        @Query("SELECT model_id, model_resolution FROM vsp_merge_hint " + "WHERE space=:space AND item_id=:itemId AND version_id=:versionId")
         ResultSet get(String space, String itemId, String versionId);
 
-        @Query("UPDATE vsp_merge_hint SET model_id=?, model_resolution=? " + "WHERE space=? AND item_id=? AND version_id=?")
+        @Query(value = "UPDATE vsp_merge_hint SET model_id=:vspModelId, model_resolution=:modelResolution " + "WHERE space=:space AND item_id=:itemId AND version_id=:versionId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void update(String vspModelId, Resolution modelResolution, String space, String itemId, String versionId);
 
-        @Query("UPDATE vsp_merge_hint SET model_resolution=? WHERE space=? AND item_id=? AND version_id=?")
+        @Query(value = "UPDATE vsp_merge_hint SET model_resolution=:modelResolution WHERE space=:space AND item_id=:itemId AND version_id=:versionId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void updateModelResolution(Resolution modelResolution, String space, String itemId, String versionId);
 
-        @Query("DELETE from vsp_merge_hint WHERE space=? AND item_id=? AND version_id=?")
+        @Query("DELETE from vsp_merge_hint WHERE space=:space AND item_id=:itemId AND version_id=:versionId")
         void delete(String space, String itemId, String versionId);
     }
 }

@@ -15,13 +15,11 @@
  */
 package org.openecomp.core.nosqldb.impl.cassandra;
 
-import com.datastax.driver.core.BoundStatement;
-import com.datastax.driver.core.Host;
-import com.datastax.driver.core.PreparedStatement;
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
-import java.util.Set;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.BoundStatement;
+import com.datastax.oss.driver.api.core.cql.PreparedStatement;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.metadata.Node;
 import java.util.stream.Collectors;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.util.CassandraUtils;
@@ -34,15 +32,11 @@ import org.openecomp.sdc.logging.api.LoggerFactory;
 
 class CassandraNoSqlDbImpl implements NoSqlDb {
 
-    private final Session session;
-    private final String keySpace;
-    private final MappingManager mappingManager;
+    private final CqlSession session;
     private final Logger log = LoggerFactory.getLogger(this.getClass().getName());
 
-    public CassandraNoSqlDbImpl(Session session) {
+    public CassandraNoSqlDbImpl(CqlSession session) {
         this.session = session;
-        this.keySpace = this.session.getLoggedKeyspace();
-        this.mappingManager = new MappingManager(this.session);
     }
 
     @Override
@@ -84,16 +78,15 @@ class CassandraNoSqlDbImpl implements NoSqlDb {
     }
 
     @Override
-    public MappingManager getMappingManager() {
-        return mappingManager;
+    public CqlSession getSession() {
+        return session;
     }
 
     @Override
     public String getVersion() {
         try {
-            Set<Host> allHosts = this.session.getCluster().getMetadata().getAllHosts();
-            Set<String> versions = allHosts.stream().map(host -> host.getCassandraVersion().toString()).collect(Collectors.toSet());
-            return versions.stream().collect(Collectors.joining(","));
+            return session.getMetadata().getNodes().values().stream().map(Node::getCassandraVersion)
+                .map(Object::toString).distinct().collect(Collectors.joining(","));
         } catch (Exception e) {
             log.error("Failed to retrieve version", e);
             return "Failed to retrieve version";

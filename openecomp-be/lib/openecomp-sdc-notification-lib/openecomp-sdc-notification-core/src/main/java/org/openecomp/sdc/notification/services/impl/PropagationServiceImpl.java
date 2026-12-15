@@ -21,7 +21,7 @@ package org.openecomp.sdc.notification.services.impl;
 
 import static java.util.Objects.requireNonNull;
 
-import com.datastax.driver.core.utils.UUIDs;
+import com.datastax.oss.driver.api.core.uuid.Uuids;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,7 +51,7 @@ public class PropagationServiceImpl implements PropagationService {
             return;
         }
         List<NotificationEntity> notificationEntities = subscribers.stream().map(subscriber -> {
-            UUID eventId = UUIDs.timeBased();
+            UUID eventId = Uuids.timeBased();
             return createNotificationEntity(event.getEventType(), subscriber, event.getOriginatorId(), event.getAttributes(), eventId);
         }).collect(Collectors.toList());
         if (CollectionUtils.isNotEmpty(notificationEntities)) {

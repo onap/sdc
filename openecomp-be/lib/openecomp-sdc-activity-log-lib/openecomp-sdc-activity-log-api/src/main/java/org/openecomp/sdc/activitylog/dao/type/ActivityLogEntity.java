@@ -15,10 +15,12 @@
  */
 package org.openecomp.sdc.activitylog.dao.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import java.util.Date;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,17 +30,19 @@ import org.openecomp.sdc.versioning.dao.types.Version;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "activity_log")
+@Entity(defaultKeyspace = "dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("activity_log")
 public class ActivityLogEntity {
 
     @PartitionKey
-    @Column(name = "item_id")
+    @CqlName("item_id")
     private String itemId;
-    @ClusteringColumn(value = 1)
-    @Column(name = "version_id")
+    @ClusteringColumn(0)
+    @CqlName("version_id")
     private String versionId;
-    @ClusteringColumn
-    @Column(name = "activity_id")
+    @ClusteringColumn(1)
+    @CqlName("activity_id")
     private String id;
     private ActivityType type;
     private String user;

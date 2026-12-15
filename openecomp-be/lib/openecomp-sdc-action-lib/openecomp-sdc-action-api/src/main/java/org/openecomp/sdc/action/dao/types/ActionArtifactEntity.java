@@ -19,9 +19,12 @@
  */
 package org.openecomp.sdc.action.dao.types;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import java.nio.ByteBuffer;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,16 +34,18 @@ import org.openecomp.sdc.action.types.ActionArtifact;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "action_artifact")
+@Entity(defaultKeyspace = "dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("action_artifact")
 public class ActionArtifactEntity {
 
     @PartitionKey
-    @Column(name = "artifactuuid")
+    @CqlName("artifactuuid")
     private String artifactUuId;
-    @PartitionKey(value = 1)
-    @Column(name = "effective_version")
+    @ClusteringColumn
+    @CqlName("effective_version")
     private int effectiveVersion;
-    @Column(name = "artifact")
+    @CqlName("artifact")
     private ByteBuffer artifact;
 
     public ActionArtifactEntity(String artifactUuId, int effectiveVersion) {
@@ -57,7 +62,10 @@ public class ActionArtifactEntity {
         ActionArtifact destination = new ActionArtifact();
         destination.setArtifactUuId(this.getArtifactUuId());
         destination.setEffectiveVersion(this.getEffectiveVersion());
-        destination.setArtifact(this.getArtifact().array());
+        ByteBuffer artifactData = getArtifact().duplicate();
+        byte[] bytes = new byte[artifactData.remaining()];
+        artifactData.get(bytes);
+        destination.setArtifact(bytes);
         return destination;
     }
 }

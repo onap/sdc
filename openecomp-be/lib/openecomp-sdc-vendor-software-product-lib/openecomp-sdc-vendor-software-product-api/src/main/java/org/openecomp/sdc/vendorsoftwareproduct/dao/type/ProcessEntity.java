@@ -19,36 +19,21 @@
  */
 package org.openecomp.sdc.vendorsoftwareproduct.dao.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import java.nio.ByteBuffer;
 import org.openecomp.sdc.versioning.dao.types.Version;
 import org.openecomp.sdc.versioning.dao.types.VersionableEntity;
 
-@Table(keyspace = "dox", name = "vsp_process")
 public class ProcessEntity implements VersionableEntity {
 
     public static final String ENTITY_TYPE = "Vendor Software Product Process";
-    @PartitionKey
-    @Column(name = "vsp_id")
     private String vspId;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @ClusteringColumn
-    @Column(name = "component_id")
     private String componentId;
-    @ClusteringColumn(value = 1)
-    @Column(name = "process_id")
     private String id;
     private String name;
     private String description;
-    @Column(name = "type")
     private ProcessType type;
-    @Column(name = "artifact_name")
     private String artifactName;
     private ByteBuffer artifact;
 

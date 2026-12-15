@@ -19,36 +19,28 @@
  */
 package org.openecomp.core.utilities.applicationconfig.dao.impl;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Collection;
 import java.util.Objects;
-import org.openecomp.core.dao.impl.CassandraBaseDao;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.core.utilities.applicationconfig.dao.ApplicationConfigDao;
 import org.openecomp.core.utilities.applicationconfig.dao.type.ApplicationConfigEntity;
 import org.openecomp.core.utilities.applicationconfig.type.ConfigurationData;
 
-public class ApplicationConfigDaoCassandraImpl extends CassandraBaseDao<ApplicationConfigEntity> implements ApplicationConfigDao {
+public class ApplicationConfigDaoCassandraImpl implements ApplicationConfigDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static final Mapper<ApplicationConfigEntity> mapper = noSqlDb.getMappingManager().mapper(ApplicationConfigEntity.class);
-    private static final ApplicationConfigAccessor accessor = noSqlDb.getMappingManager().createAccessor(ApplicationConfigAccessor.class);
-
-    @Override
-    protected Mapper<ApplicationConfigEntity> getMapper() {
-        return mapper;
-    }
-
-    @Override
-    protected Object[] getKeys(ApplicationConfigEntity entity) {
-        return new Object[]{entity.getNamespace(), entity.getKey(), entity.getValue()};
-    }
+    private static final ApplicationConfigAccessor accessor =
+        new ApplicationConfigDaoCassandraImpl_ApplicationConfigAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public void create(ApplicationConfigEntity entity) {
@@ -87,19 +79,34 @@ public class ApplicationConfigDaoCassandraImpl extends CassandraBaseDao<Applicat
         return null;
     }
 
-    @Accessor
+    @Override
+    public void delete(ApplicationConfigEntity entity) {
+        accessor.delete(entity);
+    }
+
+    @Mapper
+    interface ApplicationConfigAccessorMapper {
+
+        @DaoFactory
+        ApplicationConfigAccessor dao();
+    }
+
+    @Dao
     interface ApplicationConfigAccessor {
 
-        @Query("select namespace, key, value from application_config where namespace=?")
-        Result<ApplicationConfigEntity> list(String namespace);
+        @Delete
+        void delete(ApplicationConfigEntity entity);
 
-        @Query("insert into application_config (namespace, key, value) values (?,?,?)")
+        @Query("select namespace, key, value from application_config where namespace=:namespace")
+        PagingIterable<ApplicationConfigEntity> list(String namespace);
+
+        @Query(value = "insert into application_config (namespace, key, value) values (:namespace,:key,:value)", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         ResultSet updateApplicationConfigData(String namespace, String key, String value);
 
-        @Query("select namespace, key, value from application_config where namespace=? and key=?")
+        @Query("select namespace, key, value from application_config where namespace=:namespace and key=:key")
         ApplicationConfigEntity get(String namespace, String key);
 
-        @Query("select value, writetime(value) from application_config where namespace=? and key=?")
+        @Query("select value, writetime(value) from application_config where namespace=:namespace and key=:key")
         ResultSet getValueAndTimestampOfConfigurationValue(String namespace, String key);
     }
 }
