@@ -29,6 +29,7 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import javax.ws.rs.GET;
 import javax.ws.rs.Path;
 import javax.ws.rs.core.Context;
@@ -220,11 +221,9 @@ public class PortalServlet extends HttpServlet {
         if (log.isDebugEnabled()) {
             StringBuilder builder = new StringBuilder();
             String sessionId = "";
-            if (request.getSession() != null) {
-                String id = request.getSession().getId();
-                if (id != null) {
-                    sessionId = id;
-                }
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                sessionId = session.getId();
             }
             builder.append("Receiving request with headers:" + NEW_LINE);
             log.debug("{}", request.getHeaderNames());
@@ -319,7 +318,7 @@ public class PortalServlet extends HttpServlet {
      * @return Configuration
      */
     private Configuration getConfiguration(HttpServletRequest request) {
-        ConfigurationManager configManager = (ConfigurationManager) request.getSession().getServletContext()
+        ConfigurationManager configManager = (ConfigurationManager) request.getServletContext()
             .getAttribute(org.openecomp.sdc.common.api.Constants.CONFIGURATION_MANAGER_ATTR);
         return configManager.getConfiguration();
     }

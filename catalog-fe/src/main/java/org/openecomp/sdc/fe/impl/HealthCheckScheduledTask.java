@@ -46,6 +46,7 @@ import org.apache.http.HttpStatus;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.onap.config.api.JettySSLUtils;
+import org.onap.config.api.JettySSLUtils.JettySslConfig;
 import org.openecomp.sdc.common.api.Constants;
 import org.openecomp.sdc.common.api.HealthCheckInfo;
 import org.openecomp.sdc.common.api.HealthCheckWrapper;
@@ -146,23 +147,26 @@ public class HealthCheckScheduledTask implements Runnable {
     }
     
     private ClientCertificate getHttpClientCertificate() {
+        JettySslConfig config = JettySSLUtils.getSSLConfig();
+        boolean hasKeyStore = StringUtils.isNotBlank(config.getKeystorePath());
+        boolean hasTrustStore = StringUtils.isNotBlank(config.getTruststorePath());
+        if (!hasKeyStore && !hasTrustStore) {
+            return null;
+        }
+
         ClientCertificate clientCertificate = new ClientCertificate();
-        boolean certificateInfoConfigured = false;
-        if (StringUtils.isNotBlank(JettySSLUtils.getSSLConfig().getKeystorePath())) {
-            clientCertificate.setKeyStore(JettySSLUtils.getSSLConfig().getKeystorePath());
-            if (StringUtils.isNotBlank(JettySSLUtils.getSSLConfig().getKeystorePass())) {
-                clientCertificate.setKeyStorePassword(JettySSLUtils.getSSLConfig().getKeystorePass(), false);
-            }
-            certificateInfoConfigured = true;
+        if (hasKeyStore) {
+            clientCertificate.setKeyStore(config.getKeystorePath());
+            clientCertificate.setKeyStoreType(config.getProperty("jetty.sslContext.keyStoreType"));
+            clientCertificate.setKeyStorePassword(config.getKeystorePass(), false);
+            clientCertificate.setKeyManagerPassword(config.getKeyStoreManager());
         }
-        if (StringUtils.isNotBlank(JettySSLUtils.getSSLConfig().getTruststorePath())) {
-            clientCertificate.setTrustStore(JettySSLUtils.getSSLConfig().getTruststorePath());
-            if (StringUtils.isNotBlank(JettySSLUtils.getSSLConfig().getTruststorePass())) {
-                clientCertificate.setTrustStorePassword(JettySSLUtils.getSSLConfig().getTruststorePass());
-            }
-            certificateInfoConfigured = true;
+        if (hasTrustStore) {
+            clientCertificate.setTrustStore(config.getTruststorePath());
+            clientCertificate.setTrustStoreType(config.getTruststoreType());
+            clientCertificate.setTrustStorePassword(config.getTruststorePass());
         }
-        return certificateInfoConfigured ? clientCertificate: null;
+        return clientCertificate;
     }
 
     @VisibleForTesting

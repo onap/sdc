@@ -37,7 +37,7 @@ public class FeHealthCheckServlet extends BasicServlet {
 
     @GET
     public Response getFEandBeHealthCheck(@Context final HttpServletRequest request) {
-        ServletContext context = request.getSession().getServletContext();
+        ServletContext context = request.getServletContext();
         HealthCheckService hcs = ((HealthCheckService) context.getAttribute(HEALTH_CHECK_SERVICE_ATTR));
         return hcs.getFeHealth();
     }
