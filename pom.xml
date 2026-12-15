@@ -91,7 +91,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
 
     <!-- JSON and YAML Parsing -->
-    <jackson.version>2.18.11</jackson.version>
+    <jackson.version>2.18.13</jackson.version>
     <jackson-annotations.version>${jackson.version}</jackson-annotations.version>
 
     <clearspring.version>2.1.1</clearspring.version>
@@ -198,7 +198,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <minio.version>8.5.4</minio.version>
     <okhttp.version>4.11.0</okhttp.version>
 
-    <jsoup.version>1.23.2</jsoup.version>
+    <jsoup.version>1.24.1</jsoup.version>
 
     <verbose>false</verbose>
   </properties>
