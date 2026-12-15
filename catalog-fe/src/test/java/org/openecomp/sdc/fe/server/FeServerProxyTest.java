@@ -27,12 +27,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Map;
 import java.util.Properties;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.AbstractHandler;
+import org.eclipse.jetty.util.Callback;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,13 +51,13 @@ class FeServerProxyTest {
         properties.setProperty("jetty.http.port", "0");
         properties.setProperty("jetty.ssl.enabled", "false");
         server = FeServer.create(properties);
-        server.setHandler(new AbstractHandler() {
+        server.setHandler(new Handler.Abstract() {
             @Override
-            public void handle(String target, Request baseRequest, HttpServletRequest request, HttpServletResponse response) throws IOException {
-                baseRequest.setHandled(true);
-                response.setHeader("X-Secure", String.valueOf(request.isSecure()));
-                response.setHeader("X-Remote-Addr", request.getRemoteAddr());
-                response.sendRedirect("/sdc1/");
+            public boolean handle(Request request, Response response, Callback callback) {
+                response.getHeaders().put("X-Secure", String.valueOf(request.isSecure()));
+                response.getHeaders().put("X-Remote-Addr", Request.getRemoteAddr(request));
+                Response.sendRedirect(request, response, callback, "/sdc1/");
+                return true;
             }
         });
         server.start();

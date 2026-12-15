@@ -22,19 +22,27 @@ package org.openecomp.sdc.fe.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.openecomp.sdc.fe.wiring.WiringSnapshot;
 
 class FeServerWiringTest {
 
     @Test
-    void serverIsWiredAsSnapshotted() throws Exception {
-        WiringSnapshot.assertMatches(ServerSnapshot.render(FeServer.create(new Properties())), "server.txt");
+    void serverIsWiredAsSnapshotted(@TempDir Path etc) throws Exception {
+        Path keystore = Files.createFile(etc.resolve("keystore"));
+        Properties properties = new Properties();
+        properties.setProperty("jetty.sslContext.keyStorePath", keystore.toString());
+        properties.setProperty("jetty.sslContext.trustStorePath", keystore.toString());
+
+        WiringSnapshot.assertMatches(ServerSnapshot.render(FeServer.create(properties)), "server.txt");
     }
 
     @Test
