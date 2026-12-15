@@ -19,7 +19,7 @@
  */
 package org.openecomp.sdc.be.resources.data.auditing;
 
-import com.datastax.driver.mapping.annotations.Transient;
+import com.datastax.oss.driver.api.mapper.annotations.Transient;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;

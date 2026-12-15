@@ -19,38 +19,72 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.core.Statement;
-import com.datastax.driver.core.querybuilder.QueryBuilder;
-import com.datastax.driver.mapping.MappingManager;
+import static com.datastax.oss.driver.api.querybuilder.QueryBuilder.selectFrom;
+
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.DefaultConsistencyLevel;
+import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
 import fj.data.Either;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import org.openecomp.sdc.common.log.wrappers.Logger;
 
 public abstract class CassandraDao {
 
-    private static Logger logger = Logger.getLogger(CassandraDao.class.getName());
-    protected Session session;
-    protected MappingManager manager;
-    protected CassandraClient client;
+    private static final Logger LOGGER = Logger.getLogger(CassandraDao.class.getName());
 
-    public CassandraDao(CassandraClient cassandraClient) {
-        this.client = cassandraClient;
+    protected CqlSession session;
+    protected final CassandraClient client;
+
+    protected CassandraDao(CassandraClient client) {
+        this.client = client;
     }
 
-    /**
-     * the method checks if the given table is empty under the keyspace the session was opened to.
-     *
-     * @param tableName the name of the table we want to check
-     * @return returns true if the table was empty
-     */
-    protected Either<Boolean, CassandraOperationStatus> isTableEmpty(String tableName) {
-        Statement select = QueryBuilder.select().countAll().from(tableName).limit(10);
+    protected CatalogMapper mapper() {
+        return new CatalogMapperBuilder(session).build();
+    }
+
+    protected <T> Either<T, CassandraOperationStatus> getById(Object id,
+        Function<UnaryOperator<BoundStatementBuilder>, T> read) {
+        if (!client.isConnected()) {
+            return Either.right(CassandraOperationStatus.CLUSTER_NOT_CONNECTED);
+        }
         try {
-            ResultSet res = session.execute(select);
-            return Either.left(res.one().getLong("count") == 0);
-        } catch (Exception e) {
-            logger.debug("Failed check if table is empty", e);
+            T result = read.apply(UnaryOperator.identity());
+            if (result == null) {
+                LOGGER.info("Failed to get by ID [{}], retrying with consistency ALL", id);
+                result = read.apply(statement -> statement.setConsistencyLevel(DefaultConsistencyLevel.ALL));
+            }
+            return result == null ? Either.right(CassandraOperationStatus.NOT_FOUND) : Either.left(result);
+        } catch (RuntimeException e) {
+            LOGGER.debug("Failed to read Cassandra row with ID [{}]", id, e);
+            return Either.right(CassandraOperationStatus.GENERAL_ERROR);
+        }
+    }
+
+    protected CassandraOperationStatus write(Runnable write) {
+        if (!client.isConnected()) {
+            return CassandraOperationStatus.CLUSTER_NOT_CONNECTED;
+        }
+        try {
+            write.run();
+            return CassandraOperationStatus.OK;
+        } catch (RuntimeException e) {
+            LOGGER.error("Failed to write Cassandra row", e);
+            return CassandraOperationStatus.GENERAL_ERROR;
+        }
+    }
+
+    protected Either<Boolean, CassandraOperationStatus> isTableEmpty(String tableName) {
+        if (tableName == null || tableName.isBlank()) {
+            return Either.right(CassandraOperationStatus.GENERAL_ERROR);
+        }
+        try {
+            var select = selectFrom(CqlIdentifier.fromCql(tableName)).countAll().limit(10).build();
+            return Either.left(session.execute(select).one().getLong("count") == 0);
+        } catch (RuntimeException e) {
+            LOGGER.debug("Failed check if Cassandra table is empty", e);
             return Either.right(CassandraOperationStatus.GENERAL_ERROR);
         }
     }
