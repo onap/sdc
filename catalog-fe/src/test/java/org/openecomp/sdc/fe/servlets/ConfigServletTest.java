@@ -35,7 +35,6 @@ import org.openecomp.sdc.fe.impl.PluginStatusBL;
 
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.ws.rs.core.Response;
 
 import static org.junit.Assert.assertEquals;
@@ -51,8 +50,6 @@ public class ConfigServletTest {
 
     @Mock
     private HttpServletRequest httpServletRequest;
-    @Mock
-    private HttpSession httpSession;
     @Mock
     private ServletContext mockedContext;
     @Mock
@@ -146,8 +143,7 @@ public class ConfigServletTest {
 
 
     private void prepareMocks() {
-        when(httpServletRequest.getSession()).thenReturn(httpSession);
-        when(httpSession.getServletContext()).thenReturn(mockedContext);
+        when(httpServletRequest.getServletContext()).thenReturn(mockedContext);
         when(mockedContext.getAttribute(Constants.CONFIGURATION_MANAGER_ATTR)).thenReturn(configManager);
         when(mockedContext.getAttribute(Constants.PLUGIN_BL_COMPONENT)).thenReturn(pluginStatusBL);
     }

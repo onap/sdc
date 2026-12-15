@@ -47,7 +47,7 @@ public class ConfigMgrServlet extends BasicServlet {
     @Produces(MediaType.APPLICATION_JSON)
     public String getConfig(@Context final HttpServletRequest request, @QueryParam("type") String type) {
         String result = null;
-        ServletContext context = request.getSession().getServletContext();
+        ServletContext context = request.getServletContext();
         ConfigurationManager configurationManager = (ConfigurationManager) context.getAttribute(Constants.CONFIGURATION_MANAGER_ATTR);
         if (type == null || type.equals("configuration")) {
             Configuration configuration = configurationManager.getConfiguration();
