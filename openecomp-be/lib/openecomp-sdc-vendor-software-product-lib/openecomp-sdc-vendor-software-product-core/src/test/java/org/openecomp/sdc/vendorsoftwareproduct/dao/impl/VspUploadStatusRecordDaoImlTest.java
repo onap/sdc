@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.PagingIterable;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -59,7 +59,7 @@ class VspUploadStatusRecordDaoImlTest {
         final String vspId = "vspId";
         final String vspVersionId = "vspVersionId";
         final List<VspUploadStatusRecord> expectedVspUploadStatusRecordList = List.of(new VspUploadStatusRecord(), new VspUploadStatusRecord());
-        final Result<VspUploadStatusRecord> resultMock = mock(Result.class);
+        final PagingIterable<VspUploadStatusRecord> resultMock = mock(PagingIterable.class);
         when(resultMock.all()).thenReturn(expectedVspUploadStatusRecordList);
         when(accessor.findAllByVspIdAndVspVersionId(vspId, vspVersionId)).thenReturn(resultMock);
         //when
@@ -76,7 +76,7 @@ class VspUploadStatusRecordDaoImlTest {
         final String vspVersionId = "vspVersionId";
         final UUID lockId = UUID.randomUUID();
         final var expectedVspUploadStatus = new VspUploadStatusRecord();
-        final Result<VspUploadStatusRecord> resultMock = mock(Result.class);
+        final PagingIterable<VspUploadStatusRecord> resultMock = mock(PagingIterable.class);
         when(resultMock.one()).thenReturn(expectedVspUploadStatus);
         when(accessor.findByVspIdAndVersionIdAndLockId(vspId, vspVersionId, lockId)).thenReturn(resultMock);
         //when
@@ -93,7 +93,7 @@ class VspUploadStatusRecordDaoImlTest {
         final String vspId = "vspId";
         final String vspVersionId = "vspVersionId";
         final List<VspUploadStatusRecord> expectedVspUploadStatusRecordList = List.of(new VspUploadStatusRecord(), new VspUploadStatusRecord());
-        final Result<VspUploadStatusRecord> resultMock = mock(Result.class);
+        final PagingIterable<VspUploadStatusRecord> resultMock = mock(PagingIterable.class);
         when(resultMock.all()).thenReturn(expectedVspUploadStatusRecordList);
         when(accessor.findAllIncomplete(vspId, vspVersionId)).thenReturn(resultMock);
         //when
@@ -117,7 +117,7 @@ class VspUploadStatusRecordDaoImlTest {
                 return vspUploadStatusRecord;
             })
             .forEach(expectedVspUploadStatusRecordList::add);
-        final Result<VspUploadStatusRecord> resultMock = mock(Result.class);
+        final PagingIterable<VspUploadStatusRecord> resultMock = mock(PagingIterable.class);
         when(resultMock.all()).thenReturn(expectedVspUploadStatusRecordList);
 
         final VspUploadStatusRecord mostRecentVspUploadStatus = expectedVspUploadStatusRecordList.get(expectedVspUploadStatusRecordList.size() - 1);
@@ -135,7 +135,7 @@ class VspUploadStatusRecordDaoImlTest {
         //given
         final String vspId = "vspId";
         final String vspVersionId = "vspVersionId";
-        final Result<VspUploadStatusRecord> resultMock = mock(Result.class);
+        final PagingIterable<VspUploadStatusRecord> resultMock = mock(PagingIterable.class);
         when(resultMock.all()).thenReturn(new ArrayList<>());
 
         when(accessor.findAllByVspIdAndVspVersionId(vspId, vspVersionId)).thenReturn(resultMock);

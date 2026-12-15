@@ -19,12 +19,14 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
-import com.datastax.driver.mapping.annotations.QueryParameters;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.StatementAttributes;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import com.google.common.collect.Sets;
 import java.util.Date;
 import java.util.Set;
@@ -36,8 +38,7 @@ import org.openecomp.core.tools.store.zusammen.datatypes.VersionEntity;
 public class VersionCassandraLoader {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static Mapper<VersionEntity> mapper = noSqlDb.getMappingManager().mapper(VersionEntity.class);
-    private static VersionAccessor accessor = noSqlDb.getMappingManager().createAccessor(VersionAccessor.class);
+    private static VersionAccessor accessor = new VersionCassandraLoader_VersionAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     public void insertElementToVersion(ElementEntity elementEntity) {
         accessor.addElements(Sets.newHashSet(elementEntity.getElementId()), elementEntity.getSpace(), elementEntity.getItemId(),
@@ -49,7 +50,7 @@ public class VersionCassandraLoader {
             versionEntity.getCreationTime(), versionEntity.getInfo(), versionEntity.getModificationTime(), versionEntity.getRelations());
     }
 
-    public Result<VersionEntity> list() {
+    public PagingIterable<VersionEntity> list() {
         return accessor.getAll();
     }
 
@@ -57,19 +58,26 @@ public class VersionCassandraLoader {
         return accessor.getAllItemVersion();
     }
 
-    @Accessor
+    @Mapper
+    interface VersionAccessorMapper {
+
+        @DaoFactory
+        VersionAccessor dao();
+    }
+
+    @Dao
     interface VersionAccessor {
 
-        @Query("UPDATE zusammen_dox.version_elements SET element_ids=element_ids+? " + "WHERE space=? AND item_id=? AND version_id=?")
+        @Query(value = "UPDATE zusammen_dox.version_elements SET element_ids=element_ids+:elementIds " + "WHERE space=:space AND item_id=:itemId AND version_id=:versionId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void addElements(Set<String> elementIds, String space, String itemId, String versionId);
 
-        @Query("insert into zusammen_dox.version (space,item_id,version_id,base_version_id,creation_time,info,modification_time,relations) values (?,?,?,?,?,?,?,?)")
+        @Query(value = "insert into zusammen_dox.version (space,item_id,version_id,base_version_id,creation_time,info,modification_time,relations) values (:space,:itemId,:versionId,:baseVersionId,:createTime,:info,:modificationTime,:relations)", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void insertVersion(String space, String itemId, String versionId, String baseVersionId, Date createTime, String info, Date modificationTime,
                            String relations);
 
         @Query("select * from zusammen_dox.version ")
-        @QueryParameters(fetchSize = 400)
-        Result<VersionEntity> getAll();
+        @StatementAttributes(pageSize = 400)
+        PagingIterable<VersionEntity> getAll();
 
         @Query("select space,item_id,version_id from zusammen_dox.version ")
         ResultSet getAllItemVersion();

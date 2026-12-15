@@ -19,8 +19,11 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.HashSet;
 import java.util.Set;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
@@ -30,14 +33,21 @@ public class NotificationHandler {
     public void registerNotificationForUserOnEntity(String user, String entityId) {
         Set<String> userSet = new HashSet<>();
         userSet.add(user);
-        NoSqlDbFactory.getInstance().createInterface().getMappingManager().createAccessor(NotificationAccessor.class)
+        new NotificationHandler_NotificationAccessorMapperBuilder(NoSqlDbFactory.getInstance().createInterface().getSession()).build().dao()
             .updateNotificationSubscription(userSet, entityId);
     }
 
-    @Accessor
+    @Mapper
+    interface NotificationAccessorMapper {
+
+        @DaoFactory
+        NotificationAccessor dao();
+    }
+
+    @Dao
     interface NotificationAccessor {
 
-        @Query("UPDATE dox.notification_subscribers SET subscribers = subscribers + ? where " + "entity_id = ?")
+        @Query(value = "UPDATE dox.notification_subscribers SET subscribers = subscribers + :users where " + "entity_id = :entityId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void updateNotificationSubscription(Set<String> users, String entityId);
     }
 }

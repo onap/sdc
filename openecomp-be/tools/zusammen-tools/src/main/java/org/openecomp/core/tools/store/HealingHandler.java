@@ -19,9 +19,12 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.List;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
@@ -33,7 +36,7 @@ import org.openecomp.core.tools.store.zusammen.datatypes.HealingEntity;
 public class HealingHandler {
 
     private static NoSqlDb nnoSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static HealingAccessor accessor = nnoSqlDb.getMappingManager().createAccessor(HealingAccessor.class);
+    private static HealingAccessor accessor = new HealingHandler_HealingAccessorMapperBuilder(nnoSqlDb.getSession()).build().dao();
 
     public void populateHealingTable(List<HealingEntity> healingEntities) {
         healingEntities.forEach(healingEntity -> {
@@ -47,19 +50,26 @@ public class HealingHandler {
     }
 
     private boolean isHealingRecordExist(HealingEntity healingEntity) {
-        return accessor.getFlag(healingEntity.getSpace(), healingEntity.getItemId(), healingEntity.getVersionId()).getAvailableWithoutFetching() == 1;
+        return accessor.getFlag(healingEntity.getSpace(), healingEntity.getItemId(), healingEntity.getVersionId()).one() != null;
     }
 
-    @Accessor
+    @Mapper
+    interface HealingAccessorMapper {
+
+        @DaoFactory
+        HealingAccessor dao();
+    }
+
+    @Dao
     interface HealingAccessor {
 
-        @Query("SELECT healing_needed FROM healing WHERE space=? AND item_id=? AND version_id=?")
+        @Query("SELECT healing_needed FROM healing WHERE space=:space AND item_id=:itemId AND version_id=:versionId")
         ResultSet getFlag(String space, String itemId, String versionId);
 
-        @Query("Insert into healing (space, item_id, version_id, healing_needed, old_version) " + "values (?,?,?,?,?)")
+        @Query(value = "Insert into healing (space, item_id, version_id, healing_needed, old_version) " + "values (:space,:itemId,:versionId,:flag,:oldVersion)", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void create(String space, String itemId, String versionId, boolean flag, String oldVersion);
 
-        @Query("UPDATE healing SET healing_needed=? WHERE space=? AND item_id=? AND version_id=?")
+        @Query(value = "UPDATE healing SET healing_needed=:flag WHERE space=:space AND item_id=:itemId AND version_id=:versionId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void updateFlag(boolean flag, String space, String itemId, String versionId);
     }
 }

@@ -15,9 +15,13 @@
  */
 package org.openecomp.sdc.itempermissions.dao.impl;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -28,16 +32,13 @@ import org.openecomp.sdc.itempermissions.dao.UserPermissionsDao;
 public class UserPermissionsDaoImpl implements UserPermissionsDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static UserPermissionsAccessor accessor = noSqlDb.getMappingManager().createAccessor(UserPermissionsAccessor.class);
+    private static UserPermissionsAccessor accessor =
+        new UserPermissionsDaoImpl_UserPermissionsAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public Set<String> listUserPermittedItems(String userId, String permission) {
-        ResultSet resultSet = accessor.getUserPermissionItems(userId, permission);
-        if (resultSet.isExhausted()) {
-            return new HashSet<>();
-        } else {
-            return resultSet.one().getSet(0, String.class);
-        }
+        Row row = accessor.getUserPermissionItems(userId, permission).one();
+        return row == null ? new HashSet<>() : row.getSet(0, String.class);
     }
 
     @Override
@@ -47,16 +48,23 @@ public class UserPermissionsDaoImpl implements UserPermissionsDao {
         removedUsersIds.forEach(userId -> accessor.removeItem(itemSet, userId, permission));
     }
 
-    @Accessor
+    @Mapper
+    interface UserPermissionsAccessorMapper {
+
+        @DaoFactory
+        UserPermissionsAccessor dao();
+    }
+
+    @Dao
     interface UserPermissionsAccessor {
 
-        @Query("select item_list from dox.user_permission_items WHERE user_id = ? AND permission = ?")
+        @Query("select item_list from dox.user_permission_items WHERE user_id = :userId AND permission = :permission")
         ResultSet getUserPermissionItems(String userId, String permission);
 
-        @Query("update dox.user_permission_items set item_list=item_list+? WHERE user_id = ? AND permission = ?")
+        @Query(value = "update dox.user_permission_items set item_list=item_list+:items WHERE user_id = :userId AND permission = :permission", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void addItem(Set<String> items, String userId, String permission);
 
-        @Query("update dox.user_permission_items set item_list=item_list-? WHERE user_id = ? AND permission = ?")
+        @Query(value = "update dox.user_permission_items set item_list=item_list-:items WHERE user_id = :userId AND permission = :permission", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void removeItem(Set<String> items, String userId, String permission);
     }
 }

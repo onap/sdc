@@ -19,10 +19,12 @@
  */
 package org.openecomp.sdc.health.impl;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.exceptions.DriverException;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.DriverException;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.sdc.health.HealthCheckDao;
@@ -32,7 +34,8 @@ import org.openecomp.sdc.logging.api.LoggerFactory;
 public class HealthCheckDaoImpl implements HealthCheckDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static final CheckHealthAccessor accessor = noSqlDb.getMappingManager().createAccessor(CheckHealthAccessor.class);
+    private static final CheckHealthAccessor accessor =
+        new HealthCheckDaoImpl_CheckHealthAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
     private static final Logger logger = LoggerFactory.getLogger(HealthCheckDaoImpl.class);
 
     @Override
@@ -54,7 +57,14 @@ public class HealthCheckDaoImpl implements HealthCheckDao {
         return noSqlDb.getVersion();
     }
 
-    @Accessor
+    @Mapper
+    interface CheckHealthAccessorMapper {
+
+        @DaoFactory
+        CheckHealthAccessor dao();
+    }
+
+    @Dao
     interface CheckHealthAccessor {
 
         @Query("SELECT * FROM application_config LIMIT 1")

@@ -494,7 +494,10 @@ public class VendorSoftwareProductManagerImpl implements VendorSoftwareProductMa
         if (translatedFileBuffer == null) {
             throw new CoreException(new PackageInvalidErrorBuilder(vspId, version).build());
         }
-        return new ImmutablePair<>(VendorSoftwareProductConstants.VSP_PACKAGE_ZIP, translatedFileBuffer.array());
+        ByteBuffer packageData = translatedFileBuffer.duplicate();
+        byte[] bytes = new byte[packageData.remaining()];
+        packageData.get(bytes);
+        return new ImmutablePair<>(VendorSoftwareProductConstants.VSP_PACKAGE_ZIP, bytes);
     }
 
     @Override

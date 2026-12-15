@@ -15,10 +15,14 @@
  */
 package org.openecomp.sdc.itempermissions.dao.impl;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -33,7 +37,8 @@ import org.openecomp.sdc.itempermissions.type.ItemPermissionsEntity;
 public class ItemPermissionsDaoImpl implements ItemPermissionsDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static ItemPermissionsAccessor accessor = noSqlDb.getMappingManager().createAccessor(ItemPermissionsAccessor.class);
+    private static ItemPermissionsAccessor accessor =
+        new ItemPermissionsDaoImpl_ItemPermissionsAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public Collection<ItemPermissionsEntity> listItemPermissions(String itemId) {
@@ -50,8 +55,8 @@ public class ItemPermissionsDaoImpl implements ItemPermissionsDao {
 
     @Override
     public Optional<String> getUserItemPermission(String itemId, String userId) {
-        ResultSet result = accessor.getUserItemPermission(itemId, userId);
-        return result.getAvailableWithoutFetching() < 1 ? Optional.empty() : Optional.of(result.one().getString(0));
+        Row row = accessor.getUserItemPermission(itemId, userId).one();
+        return row == null ? Optional.empty() : Optional.of(row.getString(0));
     }
 
     @Override
@@ -59,22 +64,29 @@ public class ItemPermissionsDaoImpl implements ItemPermissionsDao {
         accessor.deleteItemPermissions(itemId);
     }
 
-    @Accessor
+    @Mapper
+    interface ItemPermissionsAccessorMapper {
+
+        @DaoFactory
+        ItemPermissionsAccessor dao();
+    }
+
+    @Dao
     interface ItemPermissionsAccessor {
 
-        @Query("select * from dox.item_permissions WHERE item_id = ?")
-        Result<ItemPermissionsEntity> getItemPermissions(String itemId);
+        @Query("select * from dox.item_permissions WHERE item_id = :itemId")
+        PagingIterable<ItemPermissionsEntity> getItemPermissions(String itemId);
 
-        @Query("select permission from dox.item_permissions WHERE item_id = ? AND user_id=?")
+        @Query("select permission from dox.item_permissions WHERE item_id = :itemId AND user_id=:userId")
         ResultSet getUserItemPermission(String itemId, String userId);
 
-        @Query("delete from dox.item_permissions where item_id = ? and user_id = ?")
+        @Query("delete from dox.item_permissions where item_id = :itemId and user_id = :userId")
         void deletePermission(String itemId, String userId);
 
-        @Query("insert into dox.item_permissions (item_id,user_id,permission) values (?,?,?)")
+        @Query(value = "insert into dox.item_permissions (item_id,user_id,permission) values (:itemId,:userId,:permission)", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void addPermission(String itemId, String userId, String permission);
 
-        @Query("delete from dox.item_permissions where item_id=?")
+        @Query("delete from dox.item_permissions where item_id=:itemId")
         void deleteItemPermissions(String itemId);
     }
 }

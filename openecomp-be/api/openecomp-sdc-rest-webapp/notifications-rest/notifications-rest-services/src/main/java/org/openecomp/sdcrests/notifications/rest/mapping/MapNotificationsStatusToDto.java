@@ -19,7 +19,7 @@
  */
 package org.openecomp.sdcrests.notifications.rest.mapping;
 
-import com.datastax.driver.core.utils.UUIDs;
+import com.datastax.oss.driver.api.core.uuid.Uuids;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +49,6 @@ public class MapNotificationsStatusToDto extends MappingBase<NotificationsStatus
     }
 
     private String extractDate(NotificationEntity notification) {
-        return formatter.format(UUIDs.unixTimestamp(notification.getEventId()));
+        return formatter.format(Uuids.unixTimestamp(notification.getEventId()));
     }
 }

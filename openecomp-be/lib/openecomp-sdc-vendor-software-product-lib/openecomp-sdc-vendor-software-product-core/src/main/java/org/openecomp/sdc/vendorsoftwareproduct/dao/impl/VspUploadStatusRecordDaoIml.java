@@ -21,19 +21,20 @@
 
 package org.openecomp.sdc.vendorsoftwareproduct.dao.impl;
 
-import com.datastax.driver.extras.codecs.enums.EnumNameCodec;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.type.codec.ExtraTypeCodecs;
+import com.datastax.oss.driver.api.core.type.codec.registry.MutableCodecRegistry;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.sdc.vendorsoftwareproduct.dao.VspUploadStatusRecordAccessor;
+import org.openecomp.sdc.vendorsoftwareproduct.dao.VspUploadStatusRecordAccessorMapperBuilder;
 import org.openecomp.sdc.vendorsoftwareproduct.dao.VspUploadStatusRecordDao;
-import org.openecomp.sdc.vendorsoftwareproduct.dao.type.VspUploadStatusRecord;
 import org.openecomp.sdc.vendorsoftwareproduct.dao.type.VspUploadStatus;
+import org.openecomp.sdc.vendorsoftwareproduct.dao.type.VspUploadStatusRecord;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,48 +43,45 @@ import org.springframework.stereotype.Component;
 @Component("vsp-upload-status-record-dao-impl")
 public class VspUploadStatusRecordDaoIml implements VspUploadStatusRecordDao {
 
-    private final Mapper<VspUploadStatusRecord> mapper;
     private final VspUploadStatusRecordAccessor accessor;
 
     public VspUploadStatusRecordDaoIml() {
-        final MappingManager mappingManager = NoSqlDbFactory.getInstance().createInterface().getMappingManager();
-        mapper = mappingManager.mapper(VspUploadStatusRecord.class);
-        accessor = mappingManager.createAccessor(VspUploadStatusRecordAccessor.class);
-        mappingManager.getSession().getCluster().getConfiguration().getCodecRegistry().register(new EnumNameCodec<>(VspUploadStatus.class));
+        CqlSession session = NoSqlDbFactory.getInstance().createInterface().getSession();
+        ((MutableCodecRegistry) session.getContext().getCodecRegistry()).register(ExtraTypeCodecs.enumNamesOf(VspUploadStatus.class));
+        accessor = new VspUploadStatusRecordAccessorMapperBuilder(session).build().dao();
     }
 
     //for tests purpose
     VspUploadStatusRecordDaoIml(final VspUploadStatusRecordAccessor accessor) {
         this.accessor = accessor;
-        mapper = null;
     }
 
     @Override
     public void create(final VspUploadStatusRecord vspUploadStatusRecord) {
-        mapper.save(vspUploadStatusRecord);
+        accessor.save(vspUploadStatusRecord);
     }
 
     @Override
     public void update(final VspUploadStatusRecord vspUploadStatusRecord) {
-        mapper.save(vspUploadStatusRecord);
+        accessor.save(vspUploadStatusRecord);
     }
 
     @Override
     public List<VspUploadStatusRecord> findAllByVspIdAndVersionId(final String vspId, final String vspVersionId) {
-        final Result<VspUploadStatusRecord> allByVspIdAndVspVersionId = accessor.findAllByVspIdAndVspVersionId(vspId, vspVersionId);
+        final PagingIterable<VspUploadStatusRecord> allByVspIdAndVspVersionId = accessor.findAllByVspIdAndVspVersionId(vspId, vspVersionId);
         return allByVspIdAndVspVersionId.all();
     }
 
     @Override
     public Optional<VspUploadStatusRecord> findByVspIdAndVersionIdAndLockId(final String vspId, final String vspVersionId, final UUID lockId) {
-        final Result<VspUploadStatusRecord> vspUploadStatusRecordResult = accessor.findByVspIdAndVersionIdAndLockId(vspId, vspVersionId, lockId);
+        final PagingIterable<VspUploadStatusRecord> vspUploadStatusRecordResult = accessor.findByVspIdAndVersionIdAndLockId(vspId, vspVersionId, lockId);
         final VspUploadStatusRecord vspUploadStatusRecord = vspUploadStatusRecordResult.one();
         return Optional.ofNullable(vspUploadStatusRecord);
     }
 
     @Override
     public List<VspUploadStatusRecord> findAllInProgress(final String vspId, final String vspVersionId) {
-        final Result<VspUploadStatusRecord> incompleteUploadList = accessor.findAllIncomplete(vspId, vspVersionId);
+        final PagingIterable<VspUploadStatusRecord> incompleteUploadList = accessor.findAllIncomplete(vspId, vspVersionId);
         return incompleteUploadList.all();
     }
 
