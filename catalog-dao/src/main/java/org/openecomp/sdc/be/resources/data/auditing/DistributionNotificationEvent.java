@@ -19,11 +19,14 @@
  */
 package org.openecomp.sdc.be.resources.data.auditing;
 
-import com.datastax.driver.core.utils.UUIDs;
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.core.uuid.Uuids;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimeZone;
@@ -39,7 +42,9 @@ import org.openecomp.sdc.common.datastructure.AuditingFieldsKey;
 
 @Getter
 @Setter
-@Table(keyspace = AuditingTypesConstants.AUDIT_KEYSPACE, name = AuditingTypesConstants.DISTRIBUTION_NOTIFICATION_EVENT_TYPE)
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName(AuditingTypesConstants.DISTRIBUTION_NOTIFICATION_EVENT_TYPE)
 public class DistributionNotificationEvent extends AuditingGenericEvent {
 
     @PartitionKey
@@ -47,40 +52,36 @@ public class DistributionNotificationEvent extends AuditingGenericEvent {
     @ClusteringColumn
     @Setter(AccessLevel.NONE)
     protected Date timestamp1;
-    @Column(name = "request_id")
+    @CqlName("request_id")
     protected String requestId;
-    @Column(name = "service_instance_id")
+    @CqlName("service_instance_id")
     protected String serviceInstanceId;
-    @Column
     protected String action;
-    @Column
     protected String status;
-    @Column(name = "description")
+    @CqlName("description")
     protected String desc;
-    @Column(name = "resource_name")
+    @CqlName("resource_name")
     private String resourceName;
-    @Column(name = "resource_type")
+    @CqlName("resource_type")
     private String resourceType;
-    @Column(name = "curr_version")
+    @CqlName("curr_version")
     private String currVersion;
-    @Column
     private String modifier;
-    @Column(name = "curr_state")
+    @CqlName("curr_state")
     private String currState;
-    @Column(name = "topic_name")
+    @CqlName("topic_name")
     private String topicName;
-    @Column
     private String did;
-    @Column(name = "env_id")
+    @CqlName("env_id")
     private String envId;
-    @Column(name = "vnf_workload_context")
+    @CqlName("vnf_workload_context")
     private String vnfWorkloadContext;
-    @Column(name = "tenant")
+    @CqlName("tenant")
     private String tenant;
 
     public DistributionNotificationEvent() {
         timestamp1 = new Date();
-        timebaseduuid = UUIDs.timeBased();
+        timebaseduuid = Uuids.timeBased();
     }
 
     public DistributionNotificationEvent(String action, CommonAuditData commonAuditData, ResourceCommonInfo resourceCommonInfo,

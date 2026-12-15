@@ -19,22 +19,21 @@
  */
 package org.openecomp.sdc.asdctool.migration.dao;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.MappingManager;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
 import fj.data.Either;
 import java.math.BigInteger;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.openecomp.sdc.asdctool.migration.core.DBVersion;
 import org.openecomp.sdc.be.dao.cassandra.CassandraClient;
 import org.openecomp.sdc.be.dao.cassandra.CassandraDao;
 import org.openecomp.sdc.be.dao.cassandra.CassandraOperationStatus;
+import org.openecomp.sdc.be.dao.cassandra.MigrationTasksAccessor;
 import org.openecomp.sdc.be.resources.data.MigrationTaskEntry;
 import org.openecomp.sdc.be.resources.data.auditing.AuditingTypesConstants;
 import org.openecomp.sdc.common.log.wrappers.Logger;
@@ -46,7 +45,6 @@ public class MigrationTasksDao extends CassandraDao {
 
     private static Logger logger = Logger.getLogger(MigrationTasksDao.class.getName());
     private MigrationTasksAccessor migrationTasksAccessor;
-    private Mapper<MigrationTaskEntry> migrationTaskMapper;
 
     @Autowired
     public MigrationTasksDao(CassandraClient cassandraClient) {
@@ -57,12 +55,10 @@ public class MigrationTasksDao extends CassandraDao {
     public void init() {
         String keyspace = AuditingTypesConstants.REPO_KEYSPACE;
         if (client.isConnected()) {
-            Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> result = client.connect(keyspace);
+            Either<CqlSession, CassandraOperationStatus> result = client.connect(keyspace);
             if (result.isLeft()) {
-                session = result.left().value().left;
-                manager = result.left().value().right;
-                migrationTasksAccessor = manager.createAccessor(MigrationTasksAccessor.class);
-                migrationTaskMapper = manager.mapper(MigrationTaskEntry.class);
+                session = result.left().value();
+                migrationTasksAccessor = mapper().migrationTasks(CqlIdentifier.fromCql(keyspace));
                 logger.info("** migrationTasksAccessor created");
             } else {
                 logger.info("** migrationTasksAccessor failed");
@@ -111,6 +107,6 @@ public class MigrationTasksDao extends CassandraDao {
     }
 
     public void createMigrationTask(MigrationTaskEntry migrationTask) {
-        migrationTaskMapper.save(migrationTask);
+        migrationTasksAccessor.save(migrationTask);
     }
 }

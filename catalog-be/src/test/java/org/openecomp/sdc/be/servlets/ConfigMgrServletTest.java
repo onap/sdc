@@ -20,7 +20,7 @@
 
 package org.openecomp.sdc.be.servlets;
 
-import com.datastax.driver.core.Configuration;
+import org.openecomp.sdc.be.config.Configuration;
 import org.junit.Test;
 
 import javax.servlet.http.HttpServletRequest;

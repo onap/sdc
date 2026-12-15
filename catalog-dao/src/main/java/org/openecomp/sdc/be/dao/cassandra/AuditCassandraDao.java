@@ -19,24 +19,37 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
-import com.datastax.driver.mapping.Result;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
 import fj.data.Either;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
 import javax.annotation.PostConstruct;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.openecomp.sdc.be.config.BeEcompErrorManager;
 import org.openecomp.sdc.be.dao.api.ActionStatus;
 import org.openecomp.sdc.be.dao.cassandra.schema.Table;
 import org.openecomp.sdc.be.resources.data.auditing.AuditingActionEnum;
 import org.openecomp.sdc.be.resources.data.auditing.AuditingGenericEvent;
+import org.openecomp.sdc.be.resources.data.auditing.AuditingGetUebClusterEvent;
 import org.openecomp.sdc.be.resources.data.auditing.AuditingTypesConstants;
+import org.openecomp.sdc.be.resources.data.auditing.AuthEvent;
+import org.openecomp.sdc.be.resources.data.auditing.CategoryEvent;
+import org.openecomp.sdc.be.resources.data.auditing.ConsumerEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionDeployEvent;
+import org.openecomp.sdc.be.resources.data.auditing.DistributionDownloadEvent;
+import org.openecomp.sdc.be.resources.data.auditing.DistributionEngineEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionNotificationEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionStatusEvent;
+import org.openecomp.sdc.be.resources.data.auditing.EcompOperationalEnvironmentEvent;
+import org.openecomp.sdc.be.resources.data.auditing.ExternalApiEvent;
+import org.openecomp.sdc.be.resources.data.auditing.GetCategoryHierarchyEvent;
+import org.openecomp.sdc.be.resources.data.auditing.GetUsersListEvent;
 import org.openecomp.sdc.be.resources.data.auditing.ResourceAdminEvent;
+import org.openecomp.sdc.be.resources.data.auditing.UserAccessEvent;
+import org.openecomp.sdc.be.resources.data.auditing.UserAdminEvent;
 import org.openecomp.sdc.common.log.wrappers.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -46,6 +59,7 @@ public class AuditCassandraDao extends CassandraDao {
 
     private static Logger logger = Logger.getLogger(AuditCassandraDao.class.getName());
     private AuditAccessor auditAccessor;
+    private CatalogMapper auditMapper;
 
     @Autowired
     public AuditCassandraDao(CassandraClient cassandraClient) {
@@ -56,11 +70,11 @@ public class AuditCassandraDao extends CassandraDao {
     public void init() {
         String keyspace = AuditingTypesConstants.AUDIT_KEYSPACE;
         if (client.isConnected()) {
-            Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> result = client.connect(keyspace);
+            Either<CqlSession, CassandraOperationStatus> result = client.connect(keyspace);
             if (result.isLeft()) {
-                session = result.left().value().left;
-                manager = result.left().value().right;
-                auditAccessor = manager.createAccessor(AuditAccessor.class);
+                session = result.left().value();
+                auditMapper = mapper();
+                auditAccessor = auditMapper.audit(CqlIdentifier.fromCql(keyspace));
                 logger.info("** AuditCassandraDao created");
             } else {
                 logger.info("** AuditCassandraDao failed");
@@ -72,9 +86,41 @@ public class AuditCassandraDao extends CassandraDao {
         }
     }
 
-    @SuppressWarnings("unchecked")
     public <T extends AuditingGenericEvent> CassandraOperationStatus saveRecord(T entity) {
-        return client.save(entity, (Class<T>) entity.getClass(), manager);
+        return write(() -> {
+            if (entity instanceof ConsumerEvent event) {
+                auditMapper.consumerEvents(CqlIdentifier.fromCql(AuditingTypesConstants.AUDIT_KEYSPACE)).save(event);
+            } else {
+                var insert = AUDIT_INSERTS.get(entity.getClass());
+                if (insert == null) {
+                    throw new IllegalArgumentException("Unsupported audit event " + entity.getClass().getName());
+                }
+                insert.accept(auditAccessor, entity);
+            }
+        });
+    }
+
+    private static final Map<Class<?>, BiConsumer<AuditAccessor, AuditingGenericEvent>> AUDIT_INSERTS = Map.ofEntries(
+        auditInsert(AuditingGetUebClusterEvent.class, AuditAccessor::save),
+        auditInsert(AuthEvent.class, AuditAccessor::save),
+        auditInsert(CategoryEvent.class, AuditAccessor::save),
+        auditInsert(DistributionDeployEvent.class, AuditAccessor::save),
+        auditInsert(DistributionDownloadEvent.class, AuditAccessor::save),
+        auditInsert(DistributionEngineEvent.class, AuditAccessor::save),
+        auditInsert(DistributionNotificationEvent.class, AuditAccessor::save),
+        auditInsert(DistributionStatusEvent.class, AuditAccessor::save),
+        auditInsert(EcompOperationalEnvironmentEvent.class, AuditAccessor::save),
+        auditInsert(ExternalApiEvent.class, AuditAccessor::save),
+        auditInsert(GetCategoryHierarchyEvent.class, AuditAccessor::save),
+        auditInsert(GetUsersListEvent.class, AuditAccessor::save),
+        auditInsert(ResourceAdminEvent.class, AuditAccessor::save),
+        auditInsert(UserAccessEvent.class, AuditAccessor::save),
+        auditInsert(UserAdminEvent.class, AuditAccessor::save)
+    );
+
+    private static <T extends AuditingGenericEvent> Map.Entry<Class<?>, BiConsumer<AuditAccessor, AuditingGenericEvent>> auditInsert(
+        Class<T> type, BiConsumer<AuditAccessor, T> insert) {
+        return Map.entry(type, (accessor, event) -> insert.accept(accessor, type.cast(event)));
     }
 
     /**
@@ -84,7 +130,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<DistributionStatusEvent>, ActionStatus> getListOfDistributionStatuses(String did) {
         List<DistributionStatusEvent> remainingElements = new ArrayList<>();
         try {
-            Result<DistributionStatusEvent> events = auditAccessor.getListOfDistributionStatuses(did);
+            PagingIterable<DistributionStatusEvent> events = auditAccessor.getListOfDistributionStatuses(did);
             if (events == null) {
                 logger.debug("not found distribution statuses for did {}", did);
                 return Either.left(remainingElements);
@@ -105,7 +151,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<DistributionDeployEvent>, ActionStatus> getDistributionDeployByStatus(String did, String action, String status) {
         List<DistributionDeployEvent> remainingElements = new ArrayList<>();
         try {
-            Result<DistributionDeployEvent> events = auditAccessor.getDistributionDeployByStatus(did, action, status);
+            PagingIterable<DistributionDeployEvent> events = auditAccessor.getDistributionDeployByStatus(did, action, status);
             if (events == null) {
                 logger.debug("not found distribution statuses for did {}", did);
                 return Either.left(remainingElements);
@@ -126,7 +172,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getDistributionRequest(String did, String action) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getDistributionRequest(did, action);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getDistributionRequest(did, action);
             if (events == null) {
                 logger.debug("not found distribution requests for did {}", did);
                 return Either.left(remainingElements);
@@ -147,7 +193,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<DistributionNotificationEvent>, ActionStatus> getDistributionNotify(String did, String action) {
         List<DistributionNotificationEvent> remainingElements = new ArrayList<>();
         try {
-            Result<DistributionNotificationEvent> events = auditAccessor.getDistributionNotify(did, action);
+            PagingIterable<DistributionNotificationEvent> events = auditAccessor.getDistributionNotify(did, action);
             if (events == null) {
                 logger.debug("not found distribution notify for did {}", did);
                 return Either.left(remainingElements);
@@ -168,7 +214,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getByServiceInstanceId(String serviceInstanceId) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getByServiceInstanceId(serviceInstanceId);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getByServiceInstanceId(serviceInstanceId);
             if (events == null) {
                 logger.debug("not found audit records for serviceInstanceId {}", serviceInstanceId);
                 return Either.left(remainingElements);
@@ -193,7 +239,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<? extends AuditingGenericEvent>, ActionStatus> getServiceDistributionStatusesList(String serviceInstanceId) {
         List<AuditingGenericEvent> resList = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> resourceAdminEvents = auditAccessor.getServiceDistributionStatus(serviceInstanceId);
+            PagingIterable<ResourceAdminEvent> resourceAdminEvents = auditAccessor.getServiceDistributionStatus(serviceInstanceId);
             if (resourceAdminEvents != null) {
                 resourceAdminEvents.all().forEach(event -> {
                     event.fillFields();
@@ -207,7 +253,7 @@ public class AuditCassandraDao extends CassandraDao {
             return Either.right(ActionStatus.GENERAL_ERROR);
         }
         try {
-            Result<DistributionDeployEvent> distDeployEvents = auditAccessor.getServiceDistributionDeploy(serviceInstanceId);
+            PagingIterable<DistributionDeployEvent> distDeployEvents = auditAccessor.getServiceDistributionDeploy(serviceInstanceId);
             if (distDeployEvents != null) {
                 distDeployEvents.all().forEach(event -> {
                     event.fillFields();
@@ -221,7 +267,7 @@ public class AuditCassandraDao extends CassandraDao {
             return Either.right(ActionStatus.GENERAL_ERROR);
         }
         try {
-            Result<DistributionNotificationEvent> distNotifEvent = auditAccessor.getServiceDistributionNotify(serviceInstanceId);
+            PagingIterable<DistributionNotificationEvent> distNotifEvent = auditAccessor.getServiceDistributionNotify(serviceInstanceId);
             if (distNotifEvent != null) {
                 distNotifEvent.all().forEach(event -> {
                     event.fillFields();
@@ -240,7 +286,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getAuditByServiceIdAndPrevVersion(String serviceInstanceId, String prevVersion) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getAuditByServiceIdAndPrevVersion(serviceInstanceId, prevVersion);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getAuditByServiceIdAndPrevVersion(serviceInstanceId, prevVersion);
             if (events == null) {
                 logger.debug("not found audit records for serviceInstanceId {} andprevVersion {}", serviceInstanceId, prevVersion);
                 return Either.left(remainingElements);
@@ -261,7 +307,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getAuditByServiceIdAndCurrVersion(String serviceInstanceId, String currVersion) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getAuditByServiceIdAndCurrVersion(serviceInstanceId, currVersion);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getAuditByServiceIdAndCurrVersion(serviceInstanceId, currVersion);
             if (events == null) {
                 logger.debug("not found audit records for serviceInstanceId {} andprevVersion {}", serviceInstanceId, currVersion);
                 return Either.left(remainingElements);
@@ -282,7 +328,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getArchiveAuditByServiceInstanceId(String serviceInstanceId) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getArchiveAuditByServiceInstanceId(serviceInstanceId);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getArchiveAuditByServiceInstanceId(serviceInstanceId);
             if (events == null) {
                 logger.debug("not found audit records for serviceInstanceId {}", serviceInstanceId);
                 return Either.left(remainingElements);
@@ -303,7 +349,7 @@ public class AuditCassandraDao extends CassandraDao {
     public Either<List<ResourceAdminEvent>, ActionStatus> getRestoreAuditByServiceInstanceId(String serviceInstanceId) {
         List<ResourceAdminEvent> remainingElements = new ArrayList<>();
         try {
-            Result<ResourceAdminEvent> events = auditAccessor.getRestoreAuditByServiceInstanceId(serviceInstanceId);
+            PagingIterable<ResourceAdminEvent> events = auditAccessor.getRestoreAuditByServiceInstanceId(serviceInstanceId);
             if (events == null) {
                 logger.debug("not found audit records for serviceInstanceId {}", serviceInstanceId);
                 return Either.left(remainingElements);

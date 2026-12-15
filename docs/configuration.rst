@@ -232,15 +232,18 @@ BE-configuration.yaml
         # Cassandra hostname
         cassandraHosts: <%= @cassandra_ip %>
 
-        # Cassandra local data center name
+        # Required with configured hosts. Match the datacenter reported by Cassandra.
         localDataCenter: <%= @DC_NAME %>
 
         # The read timeout towards Cassandra when health check is invoked
         reconnectTimeout : 30000
-        # The amount of time the Cassandra client will wait for a socket
+        # Request timeout in milliseconds. Zero disables the request deadline.
+        # Connection initialization still has a timeout.
         socketReadTimeout: <%= @socket_read_timeout %>
-        # The amount of time the Cassandra client will wait for a response
+        # Connection timeout in milliseconds
         socketConnectTimeout: <%= @socket_connect_timeout %>
+        # Schema agreement timeout in seconds. Schema changes allow additional time for metadata refresh.
+        maxWaitSeconds: 120
 
         # Should authentication be used when accessing Cassandra
         authenticate: true
@@ -251,8 +254,12 @@ BE-configuration.yaml
         # Password for accessing Cassandra
         password: {{cassandra_password}}
 
-        # Should ssl be used
+        # Enable TLS with certificate trust checked against the configured truststore.
         ssl: false
+
+        # Require trusted server certificates to match the addresses used to reach Cassandra.
+        # Defaults to false for compatibility with existing truststores.
+        sslHostnameValidation: true
 
         # Location of .truststore file
         truststorePath : /config/.truststore
@@ -1132,9 +1139,10 @@ BE-onboarding-configuration.yaml
 
         # Backend onboarding notifications backend http port
         beHttpPort: <%= @catalog_port %>
-    # Casandra configuration
+    # Cassandra configuration
     cassandraConfig:
         cassandraHosts: [<%= @cassandra_ip %>]
+        # Optional local datacenter for the onboarding client.
         localDataCenter: <%= @DC_NAME %>
         reconnectTimeout : 30000
         socketReadTimeout: <%= @socket_read_timeout %>

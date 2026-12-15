@@ -19,11 +19,14 @@
  */
 package org.openecomp.sdc.be.resources.data.auditing;
 
-import com.datastax.driver.core.utils.UUIDs;
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.core.uuid.Uuids;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimeZone;
@@ -39,59 +42,56 @@ import org.openecomp.sdc.common.datastructure.AuditingFieldsKey;
 @Getter
 @Setter
 @ToString
-@Table(keyspace = AuditingTypesConstants.AUDIT_KEYSPACE, name = AuditingTypesConstants.RESOURCE_ADMIN_EVENT_TYPE)
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName(AuditingTypesConstants.RESOURCE_ADMIN_EVENT_TYPE)
 public class ResourceAdminEvent extends AuditingGenericEvent {
 
     @PartitionKey
     protected UUID timebaseduuid;
     @ClusteringColumn
     protected Date timestamp1;
-    @Column
     protected String action;
-    @Column(name = "resource_type")
+    @CqlName("resource_type")
     protected String resourceType;
-    @Column(name = "prev_version")
+    @CqlName("prev_version")
     protected String prevVersion;
-    @Column(name = "prev_state")
+    @CqlName("prev_state")
     protected String prevState;
-    @Column(name = "curr_state")
+    @CqlName("curr_state")
     protected String currState;
-    @Column(name = "request_id")
+    @CqlName("request_id")
     protected String requestId;
-    @Column(name = "service_instance_id")
+    @CqlName("service_instance_id")
     protected String serviceInstanceId;
-    @Column
     protected String status;
-    @Column(name = "description")
+    @CqlName("description")
     protected String desc;
-    @Column
     protected String modifier;
-    @Column(name = "prev_artifact_UUID")
+    @CqlName("prev_artifact_uuid")
     protected String prevArtifactUUID;
-    @Column(name = "curr_artifact_UUID")
+    @CqlName("curr_artifact_uuid")
     protected String currArtifactUUID;
-    @Column(name = "artifact_data")
+    @CqlName("artifact_data")
     protected String artifactData;
-    @Column
     protected String did;
-    @Column(name = "dprev_status")
+    @CqlName("dprev_status")
     protected String dprevStatus;
-    @Column(name = "dcurr_status")
+    @CqlName("dcurr_status")
     protected String dcurrStatus;
-    @Column(name = "tosca_node_type")
+    @CqlName("tosca_node_type")
     protected String toscaNodeType;
-    @Column
     protected String comment;
-    @Column(name = "invariant_UUID")
+    @CqlName("invariant_uuid")
     protected String invariantUUID;
-    @Column(name = "resource_name")
+    @CqlName("resource_name")
     private String resourceName;
-    @Column(name = "curr_version")
+    @CqlName("curr_version")
     private String currVersion;
 
     public ResourceAdminEvent() {
         timestamp1 = new Date();
-        timebaseduuid = UUIDs.timeBased();
+        timebaseduuid = Uuids.timeBased();
     }
 
     public ResourceAdminEvent(String action, CommonAuditData commonAuditData, ResourceCommonInfo resourceCommonInfo, ResourceVersionInfo prevParams,

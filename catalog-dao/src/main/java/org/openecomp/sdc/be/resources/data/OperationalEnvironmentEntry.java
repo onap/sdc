@@ -19,9 +19,12 @@
  */
 package org.openecomp.sdc.be.resources.data;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
@@ -31,27 +34,29 @@ import org.openecomp.sdc.be.datatypes.enums.EnvironmentStatusEnum;
 
 @Getter
 @Setter
-@Table(keyspace = "sdcrepository", name = "operationalEnvironment")
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName("operationalenvironment")
 public class OperationalEnvironmentEntry {
 
     @PartitionKey(0)
-    @Column(name = "environment_id")
+    @CqlName("environment_id")
     private String environmentId;
-    @Column(name = "tenant")
+    @CqlName("tenant")
     private String tenant;
-    @Column(name = "is_production")
+    @CqlName("is_production")
     private Boolean isProduction;
-    @Column(name = "ecomp_workload_context")
+    @CqlName("ecomp_workload_context")
     private String ecompWorkloadContext;
-    @Column(name = "dmaap_ueb_address")
+    @CqlName("dmaap_ueb_address")
     private Set<String> dmaapUebAddress;
-    @Column(name = "ueb_api_key")
+    @CqlName("ueb_api_key")
     private String uebApikey;
-    @Column(name = "ueb_secret_key")
+    @CqlName("ueb_secret_key")
     private String uebSecretKey;
-    @Column(name = "status")
+    @CqlName("status")
     private String status;
-    @Column(name = "last_modified")
+    @CqlName("last_modified")
     private Date lastModified;
 
     public void setStatus(EnvironmentStatusEnum status) {

@@ -19,11 +19,14 @@
  */
 package org.openecomp.sdc.be.resources.data.auditing;
 
-import com.datastax.driver.core.utils.UUIDs;
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.core.uuid.Uuids;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimeZone;
@@ -35,32 +38,31 @@ import org.openecomp.sdc.common.datastructure.AuditingFieldsKey;
 
 @Getter
 @Setter
-@Table(keyspace = AuditingTypesConstants.AUDIT_KEYSPACE, name = AuditingTypesConstants.CATEGORY_EVENT_TYPE)
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName(AuditingTypesConstants.CATEGORY_EVENT_TYPE)
 public class CategoryEvent extends AuditingGenericEvent {
 
     @PartitionKey
     protected UUID timebaseduuid;
     @ClusteringColumn
     protected Date timestamp1;
-    @Column
     String action;
-    @Column
     String status;
-    @Column(name = "description")
+    @CqlName("description")
     String desc;
-    @Column(name = "category_name")
+    @CqlName("category_name")
     String categoryName;
-    @Column(name = "sub_category_name")
+    @CqlName("sub_category_name")
     String subCategoryName;
-    @Column(name = "grouping_name")
+    @CqlName("grouping_name")
     String groupingName;
-    @Column
     String modifier;
-    @Column(name = "service_instance_id")
+    @CqlName("service_instance_id")
     String serviceInstanceId;
-    @Column(name = "resource_type")
+    @CqlName("resource_type")
     String resourceType;
-    @Column(name = "request_id")
+    @CqlName("request_id")
     String requestId;
 
     public CategoryEvent(String action, CommonAuditData commonAuditData, String modifier, String categoryName, String subCategoryName,
@@ -81,7 +83,7 @@ public class CategoryEvent extends AuditingGenericEvent {
     //Required to be public as it is used by Cassandra driver on get operation
     public CategoryEvent() {
         timestamp1 = new Date();
-        timebaseduuid = UUIDs.timeBased();
+        timebaseduuid = Uuids.timeBased();
     }
 
     public void setTimestamp1(String timestamp) {

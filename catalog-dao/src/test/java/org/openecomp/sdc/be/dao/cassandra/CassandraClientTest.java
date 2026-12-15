@@ -20,160 +20,66 @@
 
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.Cluster;
-import com.datastax.driver.core.Cluster.Builder;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
-import fj.data.Either;
-import org.apache.commons.lang3.tuple.ImmutablePair;
-import org.apache.tinkerpop.gremlin.structure.T;
-import org.junit.jupiter.api.Assertions;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.openecomp.sdc.be.config.ConfigurationManager;
-import org.openecomp.sdc.be.utils.DAOConfDependentTest;
+import org.openecomp.sdc.be.config.Configuration.CassandrConfig;
 
-class CassandraClientTest extends DAOConfDependentTest {
+class CassandraClientTest {
 
-    private CassandraClient createTestSubject() {
-        return new CassandraClient();
+    @Test
+    void reusesOneSessionPerKeyspaceAndClosesBoth() {
+        var factory = mock(CassandraSessionFactory.class);
+        var artifacts = mock(CqlSession.class);
+        var audit = mock(CqlSession.class);
+        when(factory.createSession(CqlIdentifier.fromCql("sdcartifact"))).thenReturn(artifacts);
+        when(factory.createSession(CqlIdentifier.fromCql("sdcaudit"))).thenReturn(audit);
+        var client = new CassandraClient(factory);
+
+        assertSame(artifacts, client.connect("sdcartifact").left().value());
+        assertSame(audit, client.connect("sdcaudit").left().value());
+        assertSame(artifacts, client.connect("SDCARTIFACT").left().value());
+        verify(factory, times(1)).createSession(CqlIdentifier.fromCql("sdcartifact"));
+
+        client.closeClient();
+
+        verify(artifacts).close();
+        verify(audit).close();
+        assertEquals(CassandraOperationStatus.CLUSTER_NOT_CONNECTED, client.connect("sdcartifact").right().value());
     }
 
     @Test
-    void testSetLocalDc() throws Exception {
-        CassandraClient testSubject;
+    void failedKeyspaceConnectionCanBeRetried() {
+        var factory = mock(CassandraSessionFactory.class);
+        var session = mock(CqlSession.class);
+        when(factory.createSession(CqlIdentifier.fromCql("sdcaudit"))).thenThrow(new IllegalStateException()).thenReturn(session);
+        var client = new CassandraClient(factory);
 
-        Builder mock = Mockito.mock(Cluster.Builder.class);
-        Mockito.when(mock.withLoadBalancingPolicy(Mockito.any())).thenReturn(new Builder());
-        // default test
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setLocalDataCenter("mock");
-
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
+        assertEquals(CassandraOperationStatus.KEYSPACE_NOT_CONNECTED, client.connect("sdcaudit").right().value());
+        assertSame(session, client.connect("sdcaudit").left().value());
     }
 
     @Test
-    void testEnableSsl() throws Exception {
-        CassandraClient testSubject;
-        Cluster.Builder clusterBuilder = null;
+    void requiresExplicitDatacenterCredentialsAndTruststoreWhenEnabled() {
+        var config = new CassandrConfig();
+        config.setCassandraHosts(List.of("localhost"));
+        assertThrows(IllegalArgumentException.class, () -> new CassandraSessionFactory(config));
 
-        Builder mock = Mockito.mock(Cluster.Builder.class);
-        Mockito.when(mock.withSSL()).thenReturn(new Builder());
+        config.setLocalDataCenter("datacenter1");
+        config.setAuthenticate(true);
+        assertThrows(IllegalArgumentException.class, () -> new CassandraSessionFactory(config));
 
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setSsl(false);
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-        Assertions.assertNull(System.getProperty("javax.net.ssl.trustStore"));
-        Assertions.assertNull(System.getProperty("javax.net.ssl.trustStorePassword"));
-
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setSsl(true);
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-        Assertions.assertNotNull(System.getProperty("javax.net.ssl.trustStore"));
-        Assertions.assertNotNull(System.getProperty("javax.net.ssl.trustStorePassword"));
-
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setTruststorePath(null);
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setTruststorePassword(null);
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-        Assertions.assertNotNull(System.getProperty("javax.net.ssl.trustStore"));
-        Assertions.assertNotNull(System.getProperty("javax.net.ssl.trustStorePassword"));
-    }
-
-    @Test
-    void testEnableAuthentication() throws Exception {
-        CassandraClient testSubject;
-        Builder mock = Mockito.mock(Cluster.Builder.class);
-        Mockito.when(mock.withCredentials(Mockito.any(), Mockito.any())).thenReturn(new Builder());
-
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setAuthenticate(true);
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setUsername(null);
-        ConfigurationManager.getConfigurationManager().getConfiguration().getCassandraConfig().setPassword(null);
-        testSubject = createTestSubject();
-        Assertions.assertNotNull(testSubject);
-    }
-
-    @Test
-    void testConnect() throws Exception {
-        CassandraClient testSubject;
-        String keyspace = "";
-        Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.connect(keyspace);
-        Assertions.assertNotNull(result);
-    }
-
-    @Test
-    void testSave() throws Exception {
-        CassandraClient testSubject;
-        T entity = null;
-        Class<T> clazz = null;
-        MappingManager manager = null;
-        CassandraOperationStatus result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.save(entity, clazz, manager);
-        Assertions.assertNotNull(result);
-    }
-
-    @Test
-    void testGetById() throws Exception {
-        CassandraClient testSubject;
-        String id = "";
-        Class<T> clazz = null;
-        MappingManager manager = null;
-        Either<T, CassandraOperationStatus> result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.getById(id, clazz, manager);
-        Assertions.assertNotNull(result);
-    }
-
-    @Test
-    void testDelete() throws Exception {
-        CassandraClient testSubject;
-        String id = "";
-        Class<T> clazz = null;
-        MappingManager manager = null;
-        CassandraOperationStatus result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.delete(id, clazz, manager);
-        Assertions.assertNotNull(result);
-    }
-
-    @Test
-    void testIsConnected() throws Exception {
-        CassandraClient testSubject;
-        boolean result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.isConnected();
-        Assertions.assertTrue(result);
-    }
-
-    @Test
-    void testCloseClient() throws Exception {
-        CassandraClient testSubject;
-
-        // default test
-        testSubject = createTestSubject();
-        testSubject.closeClient();
-        Assertions.assertNotNull(testSubject);
+        config.setAuthenticate(false);
+        config.setSsl(true);
+        assertThrows(IllegalArgumentException.class, () -> new CassandraSessionFactory(config));
     }
 }

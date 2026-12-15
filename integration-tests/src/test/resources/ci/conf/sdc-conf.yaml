@@ -36,7 +36,7 @@ cassandraAuditKeySpace: sdcaudit
 cassandraArtifactKeySpace: sdcartifact
 
 sdcHttpMethod: http
-localDataCenter: DC-Automate01
+localDataCenter: SDC-CS-integration-test
 
 stopOnClassFailure: false
 

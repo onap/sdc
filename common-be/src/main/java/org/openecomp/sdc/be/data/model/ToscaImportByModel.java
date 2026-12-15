@@ -19,24 +19,29 @@
 
 package org.openecomp.sdc.be.data.model;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import static com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention.CASE_INSENSITIVE;
+
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 @Data
-@Table(keyspace = "sdcartifact", name = "tosca_import_by_model")
+@Entity
+@NamingStrategy(convention = CASE_INSENSITIVE)
+@CqlName("tosca_import_by_model")
 @EqualsAndHashCode
 public class ToscaImportByModel {
 
     @PartitionKey
-    @Column(name = "model_id")
+    @CqlName("model_id")
     private String modelId;
     @PartitionKey(1)
-    @Column(name = "full_path")
+    @CqlName("full_path")
     private String fullPath;
-    @Column(name = "content")
+    @CqlName("content")
     @EqualsAndHashCode.Exclude
     private String content;
 
