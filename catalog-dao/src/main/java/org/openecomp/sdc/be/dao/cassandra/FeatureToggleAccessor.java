@@ -19,14 +19,29 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
+import java.util.function.UnaryOperator;
 import org.openecomp.sdc.be.resources.data.togglz.FeatureToggleEvent;
 
-@Accessor
+@Dao
 public interface FeatureToggleAccessor {
 
     @Query("SELECT * FROM sdcrepository.featuretogglestate")
-    Result<FeatureToggleEvent> getAllFeatures();
+    PagingIterable<FeatureToggleEvent> getAllFeatures();
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(FeatureToggleEvent value);
+
+    @Select
+    FeatureToggleEvent get(String featureName, UnaryOperator<BoundStatementBuilder> attributes);
+
+    @Delete(entityClass = FeatureToggleEvent.class)
+    void delete(String featureName);
 }

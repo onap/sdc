@@ -1,4 +1,4 @@
-#/bin/sh
+#!/bin/sh
 
 ##############################################################################
 ###
@@ -29,8 +29,7 @@ usage() { echo "Usage: $0 <namespace> <schemaTemplates-folder>, for example: $0 
 
 getFileContent()
 {
-        file=$1
-        str=$(<$file)
+        str=$(cat "$1") || return 1
         echo $str
 }
 
@@ -41,7 +40,7 @@ main()
         path=$2
         for fileName in $(find ${path} -type f)
         do
-                value=$(getFileContent ${fileName})
+                value=$(getFileContent "${fileName}") || return 1
                 onlyFilename=$(basename $fileName)
                 name="${onlyFilename%.*}"
                 tempPath=$(dirname $fileName)

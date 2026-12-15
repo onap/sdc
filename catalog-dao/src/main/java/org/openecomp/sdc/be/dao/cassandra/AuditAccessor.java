@@ -19,58 +19,115 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Param;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
+import org.openecomp.sdc.be.resources.data.auditing.AuditingGetUebClusterEvent;
+import org.openecomp.sdc.be.resources.data.auditing.AuthEvent;
+import org.openecomp.sdc.be.resources.data.auditing.CategoryEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionDeployEvent;
+import org.openecomp.sdc.be.resources.data.auditing.DistributionDownloadEvent;
+import org.openecomp.sdc.be.resources.data.auditing.DistributionEngineEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionNotificationEvent;
 import org.openecomp.sdc.be.resources.data.auditing.DistributionStatusEvent;
+import org.openecomp.sdc.be.resources.data.auditing.EcompOperationalEnvironmentEvent;
+import org.openecomp.sdc.be.resources.data.auditing.ExternalApiEvent;
+import org.openecomp.sdc.be.resources.data.auditing.GetCategoryHierarchyEvent;
+import org.openecomp.sdc.be.resources.data.auditing.GetUsersListEvent;
 import org.openecomp.sdc.be.resources.data.auditing.ResourceAdminEvent;
+import org.openecomp.sdc.be.resources.data.auditing.UserAccessEvent;
+import org.openecomp.sdc.be.resources.data.auditing.UserAdminEvent;
 
-@Accessor
+@Dao
 public interface AuditAccessor {
 
     // ***** distributionstatusevent table
     @Query("SELECT * FROM sdcaudit.distributionstatusevent WHERE DID = :did")
-    Result<DistributionStatusEvent> getListOfDistributionStatuses(@Param("did") String did);
+    PagingIterable<DistributionStatusEvent> getListOfDistributionStatuses(String did);
 
     // ***** resourceadminevent table
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND ACTION = 'DRequest' ALLOW FILTERING")
-    Result<ResourceAdminEvent> getServiceDistributionStatus(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND ACTION = 'DRequest' ALLOW FILTERING")
+    PagingIterable<ResourceAdminEvent> getServiceDistributionStatus(String serviceinstanceid);
 
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId ")
-    Result<ResourceAdminEvent> getByServiceInstanceId(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid ")
+    PagingIterable<ResourceAdminEvent> getByServiceInstanceId(String serviceinstanceid);
 
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND PREV_VERSION = :prevVersion ALLOW FILTERING")
-    Result<ResourceAdminEvent> getAuditByServiceIdAndPrevVersion(@Param("serviceInstanceId") String serviceInstanceId,
-                                                                 @Param("prevVersion") String prevVersion);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND PREV_VERSION = :prevversion ALLOW FILTERING")
+    PagingIterable<ResourceAdminEvent> getAuditByServiceIdAndPrevVersion(String serviceinstanceid,
+                                                                 String prevversion);
 
     @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE DID = :did AND ACTION = :action ALLOW FILTERING")
-    Result<ResourceAdminEvent> getDistributionRequest(@Param("did") String did, @Param("action") String action);
+    PagingIterable<ResourceAdminEvent> getDistributionRequest(String did, String action);
 
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND CURR_VERSION = :currVersion ALLOW FILTERING")
-    Result<ResourceAdminEvent> getAuditByServiceIdAndCurrVersion(@Param("serviceInstanceId") String serviceInstanceId,
-                                                                 @Param("currVersion") String currVersion);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND CURR_VERSION = :currversion ALLOW FILTERING")
+    PagingIterable<ResourceAdminEvent> getAuditByServiceIdAndCurrVersion(String serviceinstanceid,
+                                                                 String currversion);
 
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND ACTION = 'ArchiveComponent' ALLOW FILTERING")
-    Result<ResourceAdminEvent> getArchiveAuditByServiceInstanceId(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND ACTION = 'ArchiveComponent' ALLOW FILTERING")
+    PagingIterable<ResourceAdminEvent> getArchiveAuditByServiceInstanceId(String serviceinstanceid);
 
-    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND ACTION = 'RestoreComponent' ALLOW FILTERING")
-    Result<ResourceAdminEvent> getRestoreAuditByServiceInstanceId(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.resourceadminevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND ACTION = 'RestoreComponent' ALLOW FILTERING")
+    PagingIterable<ResourceAdminEvent> getRestoreAuditByServiceInstanceId(String serviceinstanceid);
 
     // ***** distributiondeployevent table
-    @Query("SELECT * FROM sdcaudit.distributiondeployevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND ACTION = 'DResult' ALLOW FILTERING")
-    Result<DistributionDeployEvent> getServiceDistributionDeploy(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.distributiondeployevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND ACTION = 'DResult' ALLOW FILTERING")
+    PagingIterable<DistributionDeployEvent> getServiceDistributionDeploy(String serviceinstanceid);
 
     @Query("SELECT * FROM sdcaudit.distributiondeployevent WHERE DID = :did AND ACTION = :action AND STATUS = :status ALLOW FILTERING")
-    Result<DistributionDeployEvent> getDistributionDeployByStatus(@Param("did") String did, @Param("action") String action,
-                                                                  @Param("status") String status);
+    PagingIterable<DistributionDeployEvent> getDistributionDeployByStatus(String did, String action,
+                                                                  String status);
 
     // ***** distributionnotificationevent table
-    @Query("SELECT * FROM sdcaudit.distributionnotificationevent WHERE SERVICE_INSTANCE_ID = :serviceInstanceId AND ACTION = 'DNotify' ALLOW FILTERING")
-    Result<DistributionNotificationEvent> getServiceDistributionNotify(@Param("serviceInstanceId") String serviceInstanceId);
+    @Query("SELECT * FROM sdcaudit.distributionnotificationevent WHERE SERVICE_INSTANCE_ID = :serviceinstanceid AND ACTION = 'DNotify' ALLOW FILTERING")
+    PagingIterable<DistributionNotificationEvent> getServiceDistributionNotify(String serviceinstanceid);
 
     @Query("SELECT * FROM sdcaudit.distributionnotificationevent WHERE DID = :did AND ACTION = :action ALLOW FILTERING")
-    Result<DistributionNotificationEvent> getDistributionNotify(@Param("did") String did, @Param("action") String action);
+    PagingIterable<DistributionNotificationEvent> getDistributionNotify(String did, String action);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(AuditingGetUebClusterEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(AuthEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(CategoryEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DistributionDeployEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DistributionDownloadEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DistributionEngineEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DistributionNotificationEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(DistributionStatusEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(EcompOperationalEnvironmentEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(ExternalApiEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(GetCategoryHierarchyEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(GetUsersListEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(ResourceAdminEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(UserAccessEvent event);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(UserAdminEvent event);
 }

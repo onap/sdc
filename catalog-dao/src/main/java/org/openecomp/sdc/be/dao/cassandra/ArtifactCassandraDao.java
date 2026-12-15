@@ -19,12 +19,11 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.mapping.MappingManager;
+import com.datastax.oss.driver.api.core.CqlIdentifier;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
 import fj.data.Either;
 import javax.annotation.PostConstruct;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.openecomp.sdc.be.resources.data.DAOArtifactData;
 import org.openecomp.sdc.be.resources.data.auditing.AuditingTypesConstants;
 import org.openecomp.sdc.common.log.wrappers.Logger;
@@ -46,11 +45,10 @@ public class ArtifactCassandraDao extends CassandraDao {
     public void init() {
         String keyspace = AuditingTypesConstants.ARTIFACT_KEYSPACE;
         if (client.isConnected()) {
-            Either<ImmutablePair<Session, MappingManager>, CassandraOperationStatus> result = client.connect(keyspace);
+            Either<CqlSession, CassandraOperationStatus> result = client.connect(keyspace);
             if (result.isLeft()) {
-                session = result.left().value().left;
-                manager = result.left().value().right;
-                artifactAccessor = manager.createAccessor(ArtifactAccessor.class);
+                session = result.left().value();
+                artifactAccessor = mapper().artifacts(CqlIdentifier.fromCql(keyspace));
                 logger.info("** ArtifactCassandraDao created");
             } else {
                 logger.info("** ArtifactCassandraDao failed");
@@ -63,15 +61,15 @@ public class ArtifactCassandraDao extends CassandraDao {
     }
 
     public CassandraOperationStatus saveArtifact(DAOArtifactData artifact) {
-        return client.save(artifact, DAOArtifactData.class, manager);
+        return write(() -> artifactAccessor.save(artifact));
     }
 
     public Either<DAOArtifactData, CassandraOperationStatus> getArtifact(String artifactId) {
-        return client.getById(artifactId, DAOArtifactData.class, manager);
+        return getById(artifactId, attributes -> artifactAccessor.get(artifactId, attributes));
     }
 
     public CassandraOperationStatus deleteArtifact(String artifactId) {
-        return client.delete(artifactId, DAOArtifactData.class, manager);
+        return write(() -> artifactAccessor.delete(artifactId));
     }
 
     /**

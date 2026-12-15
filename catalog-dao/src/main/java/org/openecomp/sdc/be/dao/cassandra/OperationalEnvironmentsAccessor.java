@@ -19,15 +19,29 @@
  */
 package org.openecomp.sdc.be.dao.cassandra;
 
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Param;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
+import java.util.function.UnaryOperator;
 import org.openecomp.sdc.be.resources.data.OperationalEnvironmentEntry;
 
-@Accessor
+@Dao
 public interface OperationalEnvironmentsAccessor {
 
-    @Query("SELECT * FROM sdcrepository.operationalenvironment WHERE status = :envStatus")
-    Result<OperationalEnvironmentEntry> getByEnvironmentsStatus(@Param("envStatus") String envStatus);
+    @Query("SELECT * FROM sdcrepository.operationalenvironment WHERE status = :envstatus")
+    PagingIterable<OperationalEnvironmentEntry> getByEnvironmentsStatus(String envstatus);
+
+    @Insert(nullSavingStrategy = NullSavingStrategy.DO_NOT_SET)
+    void save(OperationalEnvironmentEntry value);
+
+    @Select
+    OperationalEnvironmentEntry get(String id, UnaryOperator<BoundStatementBuilder> attributes);
+
+    @Delete(entityClass = OperationalEnvironmentEntry.class)
+    void delete(String id);
 }
