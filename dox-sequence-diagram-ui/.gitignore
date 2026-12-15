@@ -2,7 +2,6 @@
 npm-debug.log
 dist
 node_modules
-.npmrc
 .history
 yarn-error.log
 yarn.lock
