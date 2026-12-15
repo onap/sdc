@@ -21,19 +21,16 @@ package org.openecomp.core.tools.importinfo;
 
 import static org.openecomp.core.tools.exportinfo.ExportDataCommand.NULL_REPRESENTATION;
 
-import com.datastax.driver.core.BoundStatement;
-import com.datastax.driver.core.DataType.Name;
-import com.datastax.driver.core.PreparedStatement;
-import com.datastax.driver.core.Session;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
+import com.datastax.oss.driver.api.core.cql.PreparedStatement;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMap.Builder;
 import com.google.common.collect.Sets;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Base64;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,97 +47,74 @@ import org.openecomp.sdc.logging.api.LoggerFactory;
 
 public class ImportSingleTable {
 
-    public static final ImmutableMap<String, Name> dataTypesMap;
     private static final Logger logger = LoggerFactory.getLogger(ImportSingleTable.class);
     private static final String INSERT_INTO = "INSERT INTO ";
     private static final String VALUES = " VALUES ";
-    private static final Map<String, PreparedStatement> statementsCache = new HashMap<>();
-
-    static {
-        Builder<String, Name> builder = ImmutableMap.builder();
-        Name[] values = Name.values();
-        for (Name name : values) {
-            builder.put(name.name().toLowerCase(), name);
-        }
-        dataTypesMap = builder.build();
-    }
-
     public void importFile(Path file) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             TableData tableData = objectMapper.readValue(file.toFile(), TableData.class);
-            Session session = CassandraSessionFactory.getSession();
-            PreparedStatement ps = getPrepareStatement(tableData, session);
+            CqlSession session = CassandraSessionFactory.getSession();
+            PreparedStatement ps = session.prepare(createQuery(tableData));
             tableData.getRows().forEach(row -> executeQuery(session, ps, tableData.getDefinitions(), row));
         } catch (IOException e) {
             Utils.logError(logger, e);
         }
     }
 
-    private PreparedStatement getPrepareStatement(TableData tableData, Session session) {
-        String query = createQuery(tableData);
-        if (statementsCache.containsKey(query)) {
-            return statementsCache.get(query);
-        }
-        PreparedStatement preparedStatement = session.prepare(query);
-        statementsCache.put(query, preparedStatement);
-        return preparedStatement;
-    }
-
-    private void executeQuery(Session session, PreparedStatement ps, List<ColumnDefinition> definitions, List<String> rows) {
-        BoundStatement bind = ps.bind();
+    private void executeQuery(CqlSession session, PreparedStatement ps, List<ColumnDefinition> definitions, List<String> rows) {
+        BoundStatementBuilder bind = ps.boundStatementBuilder();
         for (int i = 0; i < definitions.size(); i++) {
             ColumnDefinition columnDefinition = definitions.get(i);
             String rowData = rows.get(i);
-            Name name = dataTypesMap.get(columnDefinition.getType());
-            handleByType(bind, i, rowData, name);
+            handleByType(bind, i, rowData, columnDefinition.getType());
         }
-        session.execute(bind);
+        session.execute(bind.build());
     }
 
-    private void handleByType(BoundStatement bind, int i, String rowData, Name name) {
-        switch (name) {
-            case VARCHAR:
-            case TEXT:
-            case ASCII:
+    private void handleByType(BoundStatementBuilder bind, int i, String rowData, String type) {
+        switch (type) {
+            case "varchar":
+            case "text":
+            case "ascii":
                 String string = new String(Base64.getDecoder().decode(rowData));
                 bind.setString(i, NULL_REPRESENTATION.equals(string) ? null : string);
                 break;
-            case BLOB:
-                bind.setBytes(i, ByteBuffer.wrap(Base64.getDecoder().decode(rowData.getBytes())));
+            case "blob":
+                bind.setByteBuffer(i, ByteBuffer.wrap(Base64.getDecoder().decode(rowData.getBytes())));
                 break;
-            case TIMESTAMP:
+            case "timestamp":
                 if (StringUtils.isEmpty(rowData)) {
-                    bind.setTimestamp(i, null);
+                    bind.setInstant(i, null);
                 } else {
-                    bind.setTimestamp(i, new Date(Long.parseLong(rowData)));
+                    bind.setInstant(i, Instant.ofEpochMilli(Long.parseLong(rowData)));
                 }
                 break;
-            case BOOLEAN:
-                bind.setBool(i, Boolean.parseBoolean(rowData));
+            case "boolean":
+                bind.setBoolean(i, Boolean.parseBoolean(rowData));
                 break;
-            case COUNTER:
+            case "counter":
                 bind.setLong(i, Long.parseLong(rowData));
                 break;
-            case INT:
+            case "int":
                 bind.setInt(i, Integer.parseInt(rowData));
                 break;
-            case FLOAT:
+            case "float":
                 bind.setFloat(i, Float.parseFloat(rowData));
                 break;
-            case SET:
+            case "set":
                 byte[] decoded = Base64.getDecoder().decode(rowData);
                 String decodedStr = new String(decoded);
                 if (!StringUtils.isEmpty(decodedStr)) {
                     String[] splitted = decodedStr.split(ExportDataCommand.JOIN_DELIMITER_SPLITTER);
-                    Set set = Sets.newHashSet(splitted);
+                    Set<String> set = Sets.newHashSet(splitted);
                     set.remove("");
-                    bind.setSet(i, set);
+                    bind.setSet(i, set, String.class);
                 } else {
-                    bind.setSet(i, null);
+                    bind.setToNull(i);
                 }
                 break;
-            case MAP:
+            case "map":
                 byte[] decodedMap = Base64.getDecoder().decode(rowData);
                 String mapStr = new String(decodedMap);
                 if (!StringUtils.isEmpty(mapStr)) {
@@ -150,13 +124,13 @@ public class ImportSingleTable {
                         String[] split = keyValue.split(ExportDataCommand.MAP_DELIMITER_SPLITTER);
                         map.put(split[0], split[1]);
                     }
-                    bind.setMap(i, map);
+                    bind.setMap(i, map, String.class, String.class);
                 } else {
-                    bind.setMap(i, null);
+                    bind.setToNull(i);
                 }
                 break;
             default:
-                throw new UnsupportedOperationException("Name is not supported :" + name);
+                throw new UnsupportedOperationException("Unsupported Cassandra export column type: " + type);
         }
     }
 

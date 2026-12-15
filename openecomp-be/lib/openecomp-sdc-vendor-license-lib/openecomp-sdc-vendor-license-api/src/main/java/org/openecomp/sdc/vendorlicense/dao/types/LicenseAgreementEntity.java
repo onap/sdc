@@ -19,38 +19,24 @@
  */
 package org.openecomp.sdc.vendorlicense.dao.types;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import org.openecomp.sdc.versioning.dao.types.Version;
 import org.openecomp.sdc.versioning.dao.types.VersionableEntity;
 
-@Table(keyspace = "dox", name = "license_agreement")
 public class LicenseAgreementEntity implements VersionableEntity {
 
     public static final String ENTITY_TYPE = "License Agreement";
-    @PartitionKey(value = 0)
-    @Column(name = "vlm_id")
     private String vendorLicenseModelId;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @ClusteringColumn
-    @Column(name = "la_id")
     private String id;
     private String name;
     private String description;
-    @Column(name = "lic_term")
-    @Frozen
+
     private ChoiceOrOther<LicenseTerm> licenseTerm;
-    @Column(name = "req_const")
     private String requirementsAndConstrains;
-    @Column(name = "fg_ids")
     private Set<String> featureGroupIds = new HashSet<>();
 
     /**

@@ -19,11 +19,6 @@
  */
 package org.openecomp.sdc.vendorsoftwareproduct.dao.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,24 +30,15 @@ import org.openecomp.sdc.versioning.dao.types.VersionableEntity;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "vsp_component_dependency_model")
 public class ComponentDependencyModelEntity implements VersionableEntity {
 
     public static final String ENTITY_TYPE = "Vendor Software Product Component Dependency Model";
-    @PartitionKey
-    @Column(name = "vsp_id")
     private String vspId;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @ClusteringColumn
-    @Column(name = "dependency_id")
     private String id;
-    @Column(name = "sourcecomponent_id")
     private String sourceComponentId;
-    @Column(name = "targetcomponent_id")
     private String targetComponentId;
-    @Column(name = "relation")
     private String relation;
 
     /**

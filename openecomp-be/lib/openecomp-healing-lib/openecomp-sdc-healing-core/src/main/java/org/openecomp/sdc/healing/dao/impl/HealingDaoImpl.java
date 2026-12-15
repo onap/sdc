@@ -19,9 +19,13 @@
  */
 package org.openecomp.sdc.healing.dao.impl;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Optional;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
@@ -33,12 +37,12 @@ import org.openecomp.sdc.healing.dao.HealingDao;
 public class HealingDaoImpl implements HealingDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static HealingAccessor accessor = noSqlDb.getMappingManager().createAccessor(HealingAccessor.class);
+    private static HealingAccessor accessor = new HealingDaoImpl_HealingAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public Optional<Boolean> getItemHealingFlag(String space, String itemId, String versionId) {
-        ResultSet result = accessor.getItemHealingFlag(space, itemId, versionId);
-        return result.getAvailableWithoutFetching() < 1 ? Optional.empty() : Optional.of(result.one().getBool("healing_needed"));
+        Row row = accessor.getItemHealingFlag(space, itemId, versionId).one();
+        return row == null ? Optional.empty() : Optional.of(row.getBoolean("healing_needed"));
     }
 
     @Override
@@ -46,13 +50,20 @@ public class HealingDaoImpl implements HealingDao {
         accessor.setItemHealingFlag(healingNeededFlag, space, itemId, versionId);
     }
 
-    @Accessor
+    @Mapper
+    interface HealingAccessorMapper {
+
+        @DaoFactory
+        HealingAccessor dao();
+    }
+
+    @Dao
     interface HealingAccessor {
 
-        @Query("SELECT healing_needed FROM healing WHERE space=? AND item_id=? AND version_id=?")
+        @Query("SELECT healing_needed FROM healing WHERE space=:space AND item_id=:itemId AND version_id=:versionId")
         ResultSet getItemHealingFlag(String space, String itemId, String versionId);
 
-        @Query("UPDATE healing SET healing_needed=? WHERE space=? AND item_id=? AND version_id=?")
+        @Query(value = "UPDATE healing SET healing_needed=:flag WHERE space=:space AND item_id=:itemId AND version_id=:versionId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void setItemHealingFlag(boolean flag, String space, String itemId, String versionId);
     }
 }

@@ -15,10 +15,11 @@
  */
 package org.openecomp.sdc.action.dao.types;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import java.util.Date;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -32,35 +33,36 @@ import org.openecomp.sdc.versioning.dao.types.Version;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "Action")
+@Entity(defaultKeyspace = "dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("action")
 public class ActionEntity {
 
-    @Column(name = "actionUuId")
+    @CqlName("actionuuid")
     private String actionUuId;
     @PartitionKey(value = 0)
-    @Column(name = "actionInvariantUuId")
+    @CqlName("actioninvariantuuid")
     private String actionInvariantUuId;
     @PartitionKey(value = 1)
-    @Frozen
-    @Column(name = "version")
+    @CqlName("version")
     private Version version;
-    @Column(name = "status")
+    @CqlName("status")
     private String status;
-    @Column(name = "name")
+    @CqlName("name")
     private String name;
-    @Column(name = "vendor_list")
+    @CqlName("vendor_list")
     private Set<String> vendorList;
-    @Column(name = "category_list")
+    @CqlName("category_list")
     private Set<String> categoryList;
-    @Column(name = "timestamp")
+    @CqlName("timestamp")
     private Date timestamp;
-    @Column(name = "user")
+    @CqlName("user")
     private String user;
-    @Column(name = "supportedModels")
+    @CqlName("supportedmodels")
     private Set<String> supportedModels;
-    @Column(name = "supportedComponents")
+    @CqlName("supportedcomponents")
     private Set<String> supportedComponents;
-    @Column(name = "data")
+    @CqlName("data")
     private String data;
 
     public ActionEntity(String actionInvariantUuId, Version version) {

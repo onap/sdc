@@ -10,7 +10,7 @@ if [ -f "$OTEL_AGENT_PATH" ] && [ "${OTEL_ENABLED:-false}" = "true" ]; then
 fi
 
 JAVA_OPTIONS="$JAVA_OPTIONS \
-            -Dcom.datastax.driver.USE_NATIVE_CLOCK=false \
+            -Ddatastax-java-driver.advanced.timestamp-generator.force-java-clock=true \
             -Dconfig.home=$JETTY_BASE/config \
 	    -Duser.dir=$JETTY_BASE \
             -Dlog.home=$JETTY_BASE/logs \

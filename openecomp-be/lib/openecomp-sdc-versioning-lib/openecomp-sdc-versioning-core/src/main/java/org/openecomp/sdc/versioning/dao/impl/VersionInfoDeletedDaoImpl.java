@@ -19,31 +19,35 @@
  */
 package org.openecomp.sdc.versioning.dao.impl;
 
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.type.codec.ExtraTypeCodecs;
+import com.datastax.oss.driver.api.core.type.codec.registry.MutableCodecRegistry;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Collection;
 import org.openecomp.core.dao.impl.CassandraBaseDao;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.sdc.versioning.dao.VersionInfoDeletedDao;
 import org.openecomp.sdc.versioning.dao.types.VersionInfoDeletedEntity;
+import org.openecomp.sdc.versioning.dao.types.VersionStatus;
 
 public class VersionInfoDeletedDaoImpl extends CassandraBaseDao<VersionInfoDeletedEntity> implements VersionInfoDeletedDao {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static Mapper<VersionInfoDeletedEntity> mapper = noSqlDb.getMappingManager().mapper(VersionInfoDeletedEntity.class);
-    private static VersionInfoAccessor accessor = noSqlDb.getMappingManager().createAccessor(VersionInfoAccessor.class);
+    private static final VersionInfoAccessor accessor;
 
-    @Override
-    protected Mapper<VersionInfoDeletedEntity> getMapper() {
-        return mapper;
-    }
-
-    @Override
-    protected Object[] getKeys(VersionInfoDeletedEntity entity) {
-        return new Object[]{entity.getEntityType(), entity.getEntityId()};
+    static {
+        CqlSession session = noSqlDb.getSession();
+        ((MutableCodecRegistry) session.getContext().getCodecRegistry()).register(ExtraTypeCodecs.enumNamesOf(VersionStatus.class));
+        accessor = new VersionInfoDeletedDaoImpl_VersionInfoAccessorMapperBuilder(session).build().dao();
     }
 
     @Override
@@ -51,10 +55,41 @@ public class VersionInfoDeletedDaoImpl extends CassandraBaseDao<VersionInfoDelet
         return accessor.getAll(entity.getEntityType()).all();
     }
 
-    @Accessor
+    @Override
+    protected void save(VersionInfoDeletedEntity entity) {
+        accessor.save(entity);
+    }
+
+    @Override
+    public VersionInfoDeletedEntity get(VersionInfoDeletedEntity entity) {
+        return accessor.find(entity.getEntityType(), entity.getEntityId());
+    }
+
+    @Override
+    public void delete(VersionInfoDeletedEntity entity) {
+        accessor.delete(entity);
+    }
+
+    @Mapper
+    interface VersionInfoAccessorMapper {
+
+        @DaoFactory
+        VersionInfoAccessor dao();
+    }
+
+    @Dao
     interface VersionInfoAccessor {
 
-        @Query("select * from version_info_deleted where entity_type=?")
-        Result<VersionInfoDeletedEntity> getAll(String entityType);
+        @Delete
+        void delete(VersionInfoDeletedEntity entity);
+
+        @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+        void save(VersionInfoDeletedEntity entity);
+
+        @Select
+        VersionInfoDeletedEntity find(String entityType, String entityId);
+
+        @Query("select * from version_info_deleted where entity_type=:entityType")
+        PagingIterable<VersionInfoDeletedEntity> getAll(String entityType);
     }
 }

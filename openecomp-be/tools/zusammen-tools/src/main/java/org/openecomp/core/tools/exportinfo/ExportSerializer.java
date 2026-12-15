@@ -20,22 +20,22 @@
 package org.openecomp.core.tools.exportinfo;
 
 import static org.openecomp.core.tools.exportinfo.ExportDataCommand.NULL_REPRESENTATION;
-import static org.openecomp.core.tools.importinfo.ImportSingleTable.dataTypesMap;
 
-import com.datastax.driver.core.DataType.Name;
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -58,8 +58,7 @@ public class ExportSerializer {
     public void serializeResult(final ResultSet resultSet, final Set<String> filteredItems, final String filteredColumn, Set<String> vlms) {
         try {
             TableData tableData = new TableData();
-            tableData.getDefinitions()
-                .addAll(resultSet.getColumnDefinitions().asList().stream().map(ColumnDefinition::new).collect(Collectors.toList()));
+            resultSet.getColumnDefinitions().forEach(definition -> tableData.getDefinitions().add(new ColumnDefinition(definition)));
             String table = tableData.getDefinitions().iterator().next().getTable();
             boolean isElementTable = table.equals(ELEMENT_TABLE_NAME);
             Iterator<Row> iterator = resultSet.iterator();
@@ -70,9 +69,8 @@ public class ExportSerializer {
                 List<String> rowData = new ArrayList<>();
                 for (int i = 0; i < tableData.getDefinitions().size(); i++) {
                     ColumnDefinition columnDefinition = tableData.getDefinitions().get(i);
-                    Name name = dataTypesMap.get(columnDefinition.getType());
                     boolean checkForVLM = isElementTable && columnDefinition.getName().equals(ELEMENT_INFO_COLUMN_NAME);
-                    Object data = convertByType(vlms, row, i, name, checkForVLM);
+                    Object data = convertByType(vlms, row, i, columnDefinition.getType(), checkForVLM);
                     rowData.add(data.toString());
                 }
                 tableData.getRows().add(rowData);
@@ -82,17 +80,16 @@ public class ExportSerializer {
             objectMapper.writeValue(Paths.get(fileName).toFile(), tableData);
             Utils.printMessage(logger, "File exported is :" + fileName);
         } catch (IOException e) {
-            Utils.logError(logger, e);
-            System.exit(1);
+            throw new UncheckedIOException("Failed to write Cassandra table export", e);
         }
     }
 
-    private Object convertByType(Set<String> vlms, Row row, int i, Name name, boolean checkForVLM) {
+    private Object convertByType(Set<String> vlms, Row row, int i, String type, boolean checkForVLM) {
         Object data;
-        switch (name) {
-            case VARCHAR:
-            case TEXT:
-            case ASCII:
+        switch (type) {
+            case "varchar":
+            case "text":
+            case "ascii":
                 String string = row.getString(i);
                 if (string == null) {
                     string = NULL_REPRESENTATION;
@@ -105,48 +102,45 @@ public class ExportSerializer {
                 }
                 data = Base64.getEncoder().encodeToString(string.getBytes());
                 break;
-            case BLOB:
-                ByteBuffer bytes = row.getBytes(i);
-                if (bytes == null) {
-                    bytes = ByteBuffer.wrap("".getBytes());
-                }
-                data = Base64.getEncoder().encodeToString(bytes.array());
+            case "blob":
+                ByteBuffer bytes = row.getByteBuffer(i);
+                ByteBuffer encoded = bytes == null ? ByteBuffer.allocate(0) : Base64.getEncoder().encode(bytes.duplicate());
+                data = StandardCharsets.US_ASCII.decode(encoded).toString();
                 break;
-            case TIMESTAMP:
-                Date rowDate = row.getTimestamp(i);
+            case "timestamp":
+                Instant rowDate = row.getInstant(i);
                 if (rowDate != null) {
-                    data = rowDate.getTime();
+                    data = rowDate.toEpochMilli();
                 } else {
                     data = "";
                 }
                 break;
-            case BOOLEAN:
-                data = row.getBool(i);
+            case "boolean":
+                data = row.getBoolean(i);
                 break;
-            case COUNTER:
+            case "counter":
                 data = row.getLong(i);
                 break;
-            case INT:
+            case "int":
                 data = row.getInt(i);
                 break;
-            case FLOAT:
+            case "float":
                 data = row.getFloat(i);
                 break;
-            case SET:
-                Set<Object> set = (Set<Object>) row.getObject(i);
-                Object joined = set.stream().map(Object::toString).collect(Collectors.joining(ExportDataCommand.JOIN_DELIMITER));
-                data = Base64.getEncoder().encodeToString(joined.toString().getBytes());
+            case "set":
+                Set<String> set = row.getSet(i, String.class);
+                String joined = String.join(ExportDataCommand.JOIN_DELIMITER, set);
+                data = Base64.getEncoder().encodeToString(joined.getBytes());
                 break;
-            case MAP:
-                Map<Object, Object> map = (Map<Object, Object>) row.getObject(i);
-                Set<Map.Entry<Object, Object>> entrySet = map.entrySet();
-                Object mapAsString = entrySet.parallelStream()
-                    .map(entry -> entry.getKey().toString() + ExportDataCommand.MAP_DELIMITER + entry.getValue().toString())
+            case "map":
+                Map<String, String> map = row.getMap(i, String.class, String.class);
+                String mapAsString = map.entrySet().stream()
+                    .map(entry -> entry.getKey() + ExportDataCommand.MAP_DELIMITER + entry.getValue())
                     .collect(Collectors.joining(ExportDataCommand.JOIN_DELIMITER));
-                data = Base64.getEncoder().encodeToString(mapAsString.toString().getBytes());
+                data = Base64.getEncoder().encodeToString(mapAsString.getBytes());
                 break;
             default:
-                throw new UnsupportedOperationException("Name is not supported :" + name);
+                throw new UnsupportedOperationException("Unsupported Cassandra export column type: " + type);
         }
         return data;
     }

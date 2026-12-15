@@ -19,9 +19,9 @@
  */
 package org.openecomp.sdc.action.dao.types;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,13 +32,14 @@ import org.openecomp.sdc.action.types.OpenEcompComponent;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(keyspace = "dox", name = "EcompComponent")
+@Entity(defaultKeyspace = "dox")
+@CqlName("ecompcomponent")
 public class OpenEcompComponentEntity {
 
     @PartitionKey
-    @Column(name = "id")
+    @CqlName("id")
     private String id;
-    @Column(name = "name")
+    @CqlName("name")
     private String name;
 
     /**

@@ -21,7 +21,7 @@ package org.openecomp.core.tools.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.datastax.driver.core.DataType;
+import com.datastax.oss.driver.api.core.type.DataTypes;
 import org.junit.jupiter.api.Test;
 
 public class ColumnDefinitionTest {
@@ -29,15 +29,20 @@ public class ColumnDefinitionTest {
     private static final String KEYSPACE = "keyspace";
     private static final String TABLE = "table";
     private static final String NAME = "name";
-    private static final DataType BLOB = DataType.blob();
 
     @Test
     public void hasValidGettersAndSettersTest() {
-        ColumnDefinition columnDefinition = new ColumnDefinition(KEYSPACE, TABLE, NAME, BLOB);
+        ColumnDefinition columnDefinition = new ColumnDefinition(KEYSPACE, TABLE, NAME, DataTypes.BLOB);
 
         assertEquals(columnDefinition.getKeyspace(), KEYSPACE);
         assertEquals(columnDefinition.getName(), NAME);
         assertEquals(columnDefinition.getTable(), TABLE);
-        assertEquals(columnDefinition.getType(), BLOB.getName().toString());
+        assertEquals(columnDefinition.getType(), "blob");
+    }
+    @Test
+    void usesLegacyTypeNames() {
+        assertEquals("varchar", new ColumnDefinition(KEYSPACE, TABLE, NAME, DataTypes.TEXT).getType());
+        assertEquals("set", new ColumnDefinition(KEYSPACE, TABLE, NAME, DataTypes.frozenSetOf(DataTypes.TEXT)).getType());
+        assertEquals("map", new ColumnDefinition(KEYSPACE, TABLE, NAME, DataTypes.mapOf(DataTypes.TEXT, DataTypes.TEXT)).getType());
     }
 }

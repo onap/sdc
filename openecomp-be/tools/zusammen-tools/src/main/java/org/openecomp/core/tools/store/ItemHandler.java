@@ -19,10 +19,12 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Row;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,7 +33,7 @@ import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 public class ItemHandler {
 
     public List<String> getItemList() {
-        ResultSet resultSet = NoSqlDbFactory.getInstance().createInterface().getMappingManager().createAccessor(ItemAccessor.class).list();
+        ResultSet resultSet = new ItemHandler_ItemAccessorMapperBuilder(NoSqlDbFactory.getInstance().createInterface().getSession()).build().dao().list();
         List<Row> rows = resultSet.all();
         if (rows != null) {
             return rows.stream().map(row -> row.getString("item_id")).collect(Collectors.toList());
@@ -39,7 +41,14 @@ public class ItemHandler {
         return Collections.emptyList();
     }
 
-    @Accessor
+    @Mapper
+    interface ItemAccessorMapper {
+
+        @DaoFactory
+        ItemAccessor dao();
+    }
+
+    @Dao
     interface ItemAccessor {
 
         @Query("SELECT item_id FROM zusammen_dox.item")
