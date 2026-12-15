@@ -33,12 +33,12 @@ import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.AbstractHandler;
+import org.eclipse.jetty.util.Callback;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,7 +46,10 @@ class FeServerRequestLogTest {
 
     @Test
     void logsNoRequestsUnlessAFileIsConfigured() {
-        assertNull(FeServer.create(new Properties()).getRequestLog());
+        Properties properties = new Properties();
+        properties.setProperty("jetty.ssl.enabled", "false");
+
+        assertNull(FeServer.create(properties).getRequestLog());
     }
 
     @Test
@@ -57,11 +60,12 @@ class FeServerRequestLogTest {
         properties.setProperty("jetty.requestlog.filePath", logDir.resolve("yyyy_mm_dd.request.log").toString());
         properties.setProperty("jetty.requestlog.formatString", "%{client}a %{USER_ID}i \"%r\" %s");
         Server server = FeServer.create(properties);
-        server.setHandler(new AbstractHandler() {
+        server.setHandler(new Handler.Abstract() {
             @Override
-            public void handle(String target, Request baseRequest, HttpServletRequest request, HttpServletResponse response) {
-                baseRequest.setHandled(true);
+            public boolean handle(Request request, Response response, Callback callback) {
                 response.setStatus(204);
+                callback.succeeded();
+                return true;
             }
         });
         server.start();

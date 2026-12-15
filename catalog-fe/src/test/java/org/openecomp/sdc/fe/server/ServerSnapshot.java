@@ -32,26 +32,25 @@ import java.util.stream.Stream;
 import javax.servlet.DispatcherType;
 import org.eclipse.jetty.rewrite.handler.RewriteHandler;
 import org.eclipse.jetty.rewrite.handler.Rule;
-import org.eclipse.jetty.security.ConstraintMapping;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee8.security.ConstraintMapping;
+import org.eclipse.jetty.ee8.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee8.servlet.FilterHolder;
+import org.eclipse.jetty.ee8.servlet.FilterMapping;
+import org.eclipse.jetty.ee8.servlet.Holder;
+import org.eclipse.jetty.ee8.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee8.servlet.ServletHandler;
+import org.eclipse.jetty.ee8.servlet.ServletHolder;
+import org.eclipse.jetty.ee8.servlet.ServletMapping;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.SecureRequestCustomizer;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.handler.ContextHandlerCollection;
+import org.eclipse.jetty.server.handler.ContextHandler;
 import org.eclipse.jetty.server.handler.DefaultHandler;
-import org.eclipse.jetty.server.handler.HandlerCollection;
-import org.eclipse.jetty.server.handler.HandlerWrapper;
 import org.eclipse.jetty.server.handler.gzip.GzipHandler;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.FilterMapping;
-import org.eclipse.jetty.servlet.Holder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.servlet.ServletMapping;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 
 /**
@@ -75,12 +74,16 @@ final class ServerSnapshot {
             HttpConnectionFactory http = serverConnector.getConnectionFactory(HttpConnectionFactory.class);
             HttpConfiguration config = http.getHttpConfiguration();
             lines.add("connector " + String.join("+", serverConnector.getProtocols()) + " port=" + serverConnector.getPort()
-                + " idle-timeout=" + serverConnector.getIdleTimeout() + " compliance=" + http.getHttpCompliance());
+                + " idle-timeout=" + serverConnector.getIdleTimeout() + " compliance=" + config.getHttpCompliance());
             lines.add("  send-server-version=" + config.getSendServerVersion() + " send-date-header=" + config.getSendDateHeader()
                 + " header-cache-size=" + config.getHeaderCacheSize() + " secure-port=" + config.getSecurePort()
                 + " relative-redirects=" + config.isRelativeRedirectAllowed()
                 + " customizers=" + config.getCustomizers().stream().map(customizer -> customizer.getClass().getSimpleName())
                 .collect(Collectors.toList()));
+            SecureRequestCustomizer secureCustomizer = config.getCustomizer(SecureRequestCustomizer.class);
+            if (secureCustomizer != null) {
+                lines.add("  sni-host-check=" + secureCustomizer.isSniHostCheck());
+            }
         }
         renderHandler(lines, server.getHandler(), "");
         return join(lines);
@@ -92,29 +95,27 @@ final class ServerSnapshot {
             GzipHandler gzip = (GzipHandler) handler;
             line.append(" min-gzip-size=").append(gzip.getMinGzipSize())
                 .append(" methods=").append(Arrays.toString(gzip.getIncludedMethods()))
-                .append(" excluded-mime-types=").append(Arrays.stream(gzip.getExcludedMimeTypes()).sorted().collect(Collectors.toList()))
-                .append(" excluded-agents=").append(Arrays.toString(gzip.getExcludedAgentPatterns()));
+                .append(" excluded-mime-types=").append(Arrays.stream(gzip.getExcludedMimeTypes()).sorted().collect(Collectors.toList()));
         } else if (handler instanceof DefaultHandler) {
-            line.append(" show-contexts=").append(((DefaultHandler) handler).getShowContexts());
-        } else if (handler instanceof ServletContextHandler) {
-            line.append(' ').append(((ServletContextHandler) handler).getContextPath());
+            line.append(" show-contexts=").append(((DefaultHandler) handler).isShowContexts());
+        } else if (handler instanceof ContextHandler) {
+            line.append(' ').append(((ContextHandler) handler).getContextPath());
         }
         lines.add(line.toString());
         if (handler instanceof RewriteHandler) {
             RewriteHandler rewrite = (RewriteHandler) handler;
-            lines.add(indent + "  rewrite-request-uri=" + rewrite.isRewriteRequestURI() + " rewrite-path-info=" + rewrite.isRewritePathInfo()
-                + " original-path-attribute=" + rewrite.getOriginalPathAttribute());
+            lines.add(indent + "  original-path-attribute=" + rewrite.getOriginalPathAttribute());
             for (Rule rule : rewrite.getRules()) {
-                lines.add(indent + "  rule " + rule);
+                lines.add(indent + "  rule " + rule.toString().replaceFirst("@[0-9a-f]+", ""));
             }
         }
-        if (handler instanceof ServletContextHandler) {
+        if (handler instanceof ContextHandler) {
             return;
         }
-        if (handler instanceof HandlerWrapper) {
-            renderHandler(lines, ((HandlerWrapper) handler).getHandler(), indent + "  ");
-        } else if (handler instanceof HandlerCollection) {
-            for (Handler child : ((HandlerCollection) handler).getHandlers()) {
+        if (handler instanceof Handler.Wrapper) {
+            renderHandler(lines, ((Handler.Wrapper) handler).getHandler(), indent + "  ");
+        } else if (handler instanceof Handler.Collection) {
+            for (Handler child : ((Handler.Collection) handler).getHandlers()) {
                 renderHandler(lines, child, indent + "  ");
             }
         }
@@ -124,7 +125,7 @@ final class ServerSnapshot {
         List<String> lines = new ArrayList<>();
         lines.add("context-path " + context.getContextPath());
         new TreeMap<>(context.getInitParams()).forEach((name, value) -> lines.add("context-param " + name + " = " + value));
-        Arrays.stream(context.getEventListeners()).forEach(listener -> lines.add("listener " + listener.getClass().getName()));
+        context.getEventListeners().forEach(listener -> lines.add("listener " + listener.getClass().getName()));
         ServletHandler servletHandler = context.getServletHandler();
         streamOf(servletHandler.getFilters()).sorted(Comparator.comparing(FilterHolder::getName))
             .forEach(filter -> renderHolder(lines, "filter " + filter.getName(), filter, -1));
