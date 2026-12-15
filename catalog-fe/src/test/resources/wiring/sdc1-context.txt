@@ -30,7 +30,7 @@ filter-mapping cacheControlFilter
 servlet FeProxy org.openecomp.sdc.fe.servlets.FeProxyServlet load-on-startup=1 async-supported=true
 servlet Portal org.openecomp.sdc.fe.servlets.PortalServlet async-supported=true
 servlet ViewStatusMessages ch.qos.logback.classic.ViewStatusMessagesServlet async-supported=true
-servlet default org.eclipse.jetty.servlet.DefaultServlet load-on-startup=0
+servlet default org.eclipse.jetty.ee8.servlet.DefaultServlet load-on-startup=0
   init-param acceptRanges = true
   init-param dirAllowed = true
   init-param etags = false
@@ -54,7 +54,7 @@ servlet-mapping default
 servlet-mapping jersey
   url-pattern /rest/*
 welcome-file index.html
-protected-targets /WEB-INF /META-INF
+protected-targets /META-INF /WEB-INF
 session-timeout 30 min
 error-handler ErrorPageErrorHandler
 constraint / TRACE forbidden

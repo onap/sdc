@@ -83,6 +83,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <javax.validation.version>2.0.1.Final</javax.validation.version>
 
     <jetty.version>9.4.58.v20250814</jetty.version>
+    <jetty12.version>12.0.36</jetty12.version>
     <jetty-distribution.version>${jetty.version}</jetty-distribution.version>
 
     <org.owasp.esapi.version>2.4.0.0</org.owasp.esapi.version>

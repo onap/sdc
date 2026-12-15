@@ -3,6 +3,7 @@
  * SDC
  * ================================================================================
  * Copyright (C) 2017 AT&T Intellectual Property. All rights reserved.
+ * Modifications Copyright (C) 2026 Deutsche Telekom AG. All rights reserved.
  * ================================================================================
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,8 +21,10 @@
 
 package org.openecomp.sdc.fe.servlets;
 
-import org.eclipse.jetty.client.api.Request;
+import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.http.HttpFields;
+import org.eclipse.jetty.http.HttpHeader;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -114,9 +117,9 @@ public class FeProxyServletTest {
 		when(servletRequest.getHeader(Constants.X_ECOMP_REQUEST_ID_HEADER)).thenReturn(REQUEST_ID_VAL);
 
 		when(proxyRequest.getHeaders()).thenReturn(httpFields);
-		when(httpFields.containsKey(HEADER_1)).thenReturn(true);
-		when(httpFields.containsKey(HEADER_2)).thenReturn(true);
-		when(httpFields.containsKey(HEADER_3)).thenReturn(false);
+		when(httpFields.contains(HEADER_1)).thenReturn(true);
+		when(httpFields.contains(HEADER_2)).thenReturn(true);
+		when(httpFields.contains(HEADER_3)).thenReturn(false);
 
 		List<PluginsConfiguration.Plugin> pluginList = new ArrayList<PluginsConfiguration.Plugin>();
 		when(plugin.getPluginId()).thenReturn("WORKFLOW");
@@ -258,6 +261,22 @@ public class FeProxyServletTest {
 		feProxy.redirectMsRequestToMservice(servletRequest, configuration);
 	}
 
+	@Test
+	public void addsBasicAuthToTheProxiedRequest() {
+		Configuration.BasicAuthConfig basicAuth = Mockito.mock(Configuration.BasicAuthConfig.class);
+		when(basicAuth.isEnabled()).thenReturn(true);
+		when(basicAuth.getUserName()).thenReturn("sdc");
+		when(basicAuth.getUserPass()).thenReturn("secret");
+		when(configuration.getBasicAuth()).thenReturn(basicAuth);
+		when(servletRequest.getProtocol()).thenReturn("HTTP/1.1");
+		Request request = new HttpClient().newRequest("http://" + BE_HOST + ":" + BE_PORT + "/sdc2/rest/v1/user")
+			.attribute(FeProxyServletForTest.CLIENT_REQUEST, servletRequest);
+
+		feProxy.addProxyHeaders(servletRequest, request);
+
+		assertEquals("Basic c2RjOnNlY3JldA==", request.getHeaders().get(HttpHeader.AUTHORIZATION));
+	}
+
 	private void setUpConfigMocks() {
 		when(catalogFacadeMsConfig.getPath()).thenReturn(msPath);
 		when(catalogFacadeMsConfig.getProtocol()).thenReturn(msProtocol);
@@ -269,9 +288,14 @@ public class FeProxyServletTest {
 	/* class for testing only exposes the protected method.*/
 	public static class FeProxyServletForTest extends FeProxyServlet{
 		private static final long serialVersionUID = 1L;
+		static final String CLIENT_REQUEST = CLIENT_REQUEST_ATTRIBUTE;
 		@Override
 		public String rewriteTarget(HttpServletRequest request) {
 			return super.rewriteTarget(request);
+		}
+		@Override
+		public void addProxyHeaders(HttpServletRequest clientRequest, Request proxyRequest) {
+			super.addProxyHeaders(clientRequest, proxyRequest);
 		}
 		@Override
 		boolean isMsRequest(String currentUrl) {
