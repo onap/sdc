@@ -19,10 +19,12 @@
  */
 package org.openecomp.sdc.itempermissions.type;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.NamingStrategy;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import com.datastax.oss.driver.api.mapper.entity.naming.NamingConvention;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -33,15 +35,17 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(keyspace = "dox", name = "item_permissions")
+@Entity(defaultKeyspace = "dox")
+@NamingStrategy(convention = NamingConvention.CASE_INSENSITIVE)
+@CqlName("item_permissions")
 public class ItemPermissionsEntity {
 
     @PartitionKey
-    @Column(name = "item_id")
+    @CqlName("item_id")
     private String itemId;
     @ClusteringColumn
-    @Column(name = "user_id")
+    @CqlName("user_id")
     private String userId;
-    @Column(name = "permission")
+    @CqlName("permission")
     private String permission;
 }

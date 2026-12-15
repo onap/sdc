@@ -21,10 +21,15 @@ package org.openecomp.sdc.notification.dao.impl;
 
 import static java.util.Objects.isNull;
 
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import com.google.common.collect.Sets;
 import java.util.Collection;
 import java.util.Collections;
@@ -39,18 +44,8 @@ import org.openecomp.sdc.notification.dao.types.SubscribersEntity;
 public class SubscribersDaoCassandraImpl extends CassandraBaseDao<SubscribersEntity> implements SubscribersDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static final Mapper<SubscribersEntity> mapper = noSqlDb.getMappingManager().mapper(SubscribersEntity.class);
-    private static final SubscribersAccessor accessor = noSqlDb.getMappingManager().createAccessor(SubscribersAccessor.class);
-
-    @Override
-    protected Object[] getKeys(SubscribersEntity entity) {
-        return new Object[]{entity.getEntityId()};
-    }
-
-    @Override
-    protected Mapper<SubscribersEntity> getMapper() {
-        return mapper;
-    }
+    private static final SubscribersAccessor accessor =
+        new SubscribersDaoCassandraImpl_SubscribersAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public void subscribe(String ownerId, String entityId) {
@@ -82,16 +77,47 @@ public class SubscribersDaoCassandraImpl extends CassandraBaseDao<SubscribersEnt
         return subscribersEntity.getSubscribers();
     }
 
-    @Accessor
+    @Override
+    protected void save(SubscribersEntity entity) {
+        accessor.save(entity);
+    }
+
+    @Override
+    public SubscribersEntity get(SubscribersEntity entity) {
+        return accessor.find(entity.getEntityId());
+    }
+
+    @Override
+    public void delete(SubscribersEntity entity) {
+        accessor.delete(entity);
+    }
+
+    @Mapper
+    interface SubscribersAccessorMapper {
+
+        @DaoFactory
+        SubscribersAccessor dao();
+    }
+
+    @Dao
     interface SubscribersAccessor {
 
-        @Query("select * from notification_subscribers where entity_id=?")
-        Result<SubscribersEntity> getSubscribers(String entityId);
+        @Delete
+        void delete(SubscribersEntity entity);
 
-        @Query("update notification_subscribers set subscribers=subscribers+? WHERE entity_id=?")
+        @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+        void save(SubscribersEntity entity);
+
+        @Select
+        SubscribersEntity find(String entityId);
+
+        @Query("select * from notification_subscribers where entity_id=:entityId")
+        PagingIterable<SubscribersEntity> getSubscribers(String entityId);
+
+        @Query(value = "update notification_subscribers set subscribers=subscribers+:ownerId WHERE entity_id=:entityId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void subscribe(Set<String> ownerId, String entityId);
 
-        @Query("update notification_subscribers set subscribers=subscribers-? WHERE entity_id=?")
+        @Query(value = "update notification_subscribers set subscribers=subscribers-:ownerId WHERE entity_id=:entityId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         void unsubscribe(Set<String> ownerId, String entityId);
     }
 }

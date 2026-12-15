@@ -27,11 +27,16 @@ import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_INTERN
 import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_QUERY_FAILURE_CODE;
 import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_QUERY_FAILURE_MSG;
 
-import com.datastax.driver.core.exceptions.NoHostAvailableException;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.AllNodesFailedException;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.Collection;
 import java.util.List;
 import org.openecomp.core.dao.impl.CassandraBaseDao;
@@ -50,19 +55,9 @@ import org.openecomp.sdc.logging.api.LoggerFactory;
 public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity> implements ActionArtifactDao {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static Mapper<ActionArtifactEntity> mapper = noSqlDb.getMappingManager().mapper(ActionArtifactEntity.class);
-    private static ActionArtifactAccessor accessor = noSqlDb.getMappingManager().createAccessor(ActionArtifactAccessor.class);
+    private static ActionArtifactAccessor accessor =
+        new ActionArtifactDaoImpl_ActionArtifactAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
     private final Logger log = LoggerFactory.getLogger(this.getClass().getName());
-
-    @Override
-    protected Mapper<ActionArtifactEntity> getMapper() {
-        return mapper;
-    }
-
-    @Override
-    protected Object[] getKeys(ActionArtifactEntity entity) {
-        return new Object[]{entity.getArtifactUuId(), entity.getEffectiveVersion()};
-    }
 
     @Override
     public Collection<ActionArtifactEntity> list(ActionArtifactEntity entity) {
@@ -77,7 +72,7 @@ public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity
             this.create(data.toEntity());
             ActionUtil.actionLogPostProcessor(COMPLETE, null, "", false);
             log.metrics("");
-        } catch (NoHostAvailableException noHostAvailableException) {
+        } catch (AllNodesFailedException noHostAvailableException) {
             logGenericException(noHostAvailableException);
             throw new ActionException(ACTION_INTERNAL_SERVER_ERR_CODE, ACTION_ENTITY_INTERNAL_SERVER_ERROR_MSG);
         }
@@ -90,7 +85,7 @@ public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity
         ActionArtifact actionArtifact = null;
         try {
             ActionUtil.actionLogPreProcessor(ActionSubOperation.GET_ARTIFACT_BY_ARTIFACTUUID, TARGET_ENTITY_DB);
-            Result<ActionArtifactEntity> result = null;
+            PagingIterable<ActionArtifactEntity> result = null;
             result = accessor.getArtifactByUuId(effectiveVersion, artifactUuId);
             ActionUtil.actionLogPostProcessor(COMPLETE, null, "", false);
             log.metrics("");
@@ -99,7 +94,7 @@ public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity
                 ActionArtifactEntity artifactEntity = artifactEntities.get(0);
                 actionArtifact = artifactEntity.toDto();
             }
-        } catch (NoHostAvailableException noHostAvailableException) {
+        } catch (AllNodesFailedException noHostAvailableException) {
             logGenericException(noHostAvailableException);
             throw new ActionException(ACTION_INTERNAL_SERVER_ERR_CODE, ACTION_ENTITY_INTERNAL_SERVER_ERROR_MSG);
         }
@@ -115,7 +110,7 @@ public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity
             this.update(data.toEntity());
             ActionUtil.actionLogPostProcessor(COMPLETE, null, "", false);
             log.metrics("");
-        } catch (NoHostAvailableException noHostAvailableException) {
+        } catch (AllNodesFailedException noHostAvailableException) {
             logGenericException(noHostAvailableException);
             throw new ActionException(ACTION_INTERNAL_SERVER_ERR_CODE, ACTION_ENTITY_INTERNAL_SERVER_ERROR_MSG);
         }
@@ -129,10 +124,41 @@ public class ActionArtifactDaoImpl extends CassandraBaseDao<ActionArtifactEntity
         log.error(exception.getMessage());
     }
 
-    @Accessor
+    @Override
+    protected void save(ActionArtifactEntity entity) {
+        accessor.save(entity);
+    }
+
+    @Override
+    public ActionArtifactEntity get(ActionArtifactEntity entity) {
+        return accessor.find(entity.getArtifactUuId(), entity.getEffectiveVersion());
+    }
+
+    @Override
+    public void delete(ActionArtifactEntity entity) {
+        accessor.delete(entity);
+    }
+
+    @Mapper
+    interface ActionArtifactAccessorMapper {
+
+        @DaoFactory
+        ActionArtifactAccessor dao();
+    }
+
+    @Dao
     interface ActionArtifactAccessor {
 
-        @Query("SELECT * FROM action_artifact WHERE effective_version <= ? and artifactuuid = ? limit 1")
-        Result<ActionArtifactEntity> getArtifactByUuId(int effectiveVersion, String artifactUuId);
+        @Delete
+        void delete(ActionArtifactEntity entity);
+
+        @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+        void save(ActionArtifactEntity entity);
+
+        @Select
+        ActionArtifactEntity find(String artifactUuId, int effectiveVersion);
+
+        @Query("SELECT * FROM action_artifact WHERE effective_version <= :effectiveVersion and artifactuuid = :artifactUuId limit 1")
+        PagingIterable<ActionArtifactEntity> getArtifactByUuId(int effectiveVersion, String artifactUuId);
     }
 }

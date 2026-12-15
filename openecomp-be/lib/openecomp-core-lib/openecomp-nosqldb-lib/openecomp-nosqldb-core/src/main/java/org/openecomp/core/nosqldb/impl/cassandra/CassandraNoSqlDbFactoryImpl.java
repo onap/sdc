@@ -19,7 +19,6 @@
  */
 package org.openecomp.core.nosqldb.impl.cassandra;
 
-import com.datastax.driver.core.Session;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 
@@ -27,15 +26,11 @@ public class CassandraNoSqlDbFactoryImpl extends NoSqlDbFactory {
 
     @Override
     public NoSqlDb createInterface() {
-        return new CassandraNoSqlDbImpl(ReferenceHolder.CASSANDRA);
+        return new CassandraNoSqlDbImpl(CassandraSessionFactory.getSession());
     }
 
+    @Override
     protected void stop() {
-        ReferenceHolder.CASSANDRA.close();
-    }
-
-    private static class ReferenceHolder {
-
-        private static final Session CASSANDRA = CassandraSessionFactory.getSession();
+        CassandraSessionFactory.getSession().close();
     }
 }

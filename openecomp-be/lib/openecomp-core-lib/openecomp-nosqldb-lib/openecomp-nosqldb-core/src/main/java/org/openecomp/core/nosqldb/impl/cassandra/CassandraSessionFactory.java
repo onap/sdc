@@ -15,134 +15,106 @@
  */
 package org.openecomp.core.nosqldb.impl.cassandra;
 
-import com.datastax.driver.core.Cluster;
-import com.datastax.driver.core.ConsistencyLevel;
-import com.datastax.driver.core.QueryOptions;
-import com.datastax.driver.core.RemoteEndpointAwareJdkSSLOptions;
-import com.datastax.driver.core.SSLOptions;
-import com.datastax.driver.core.Session;
-import com.datastax.driver.core.policies.ConstantReconnectionPolicy;
-import com.datastax.driver.core.policies.DCAwareRoundRobinPolicy;
-import com.datastax.driver.core.policies.DefaultRetryPolicy;
-import com.datastax.driver.core.policies.LoadBalancingPolicy;
-import com.datastax.driver.core.policies.TokenAwarePolicy;
-import java.io.FileInputStream;
-import java.security.KeyStore;
-import java.security.SecureRandom;
-import java.util.Objects;
-import java.util.Optional;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManagerFactory;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.CqlSessionBuilder;
+import com.datastax.oss.driver.api.core.DefaultConsistencyLevel;
+import com.datastax.oss.driver.api.core.config.DefaultDriverOption;
+import com.datastax.oss.driver.api.core.config.DriverConfigLoader;
+import com.datastax.oss.driver.api.core.config.ProgrammaticDriverConfigLoaderBuilder;
+import com.datastax.oss.driver.api.core.type.codec.MappingCodec;
+import com.datastax.oss.driver.api.core.type.codec.TypeCodecs;
+import com.datastax.oss.driver.api.core.type.reflect.GenericType;
+import java.net.InetSocketAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
 import org.openecomp.core.nosqldb.util.CassandraUtils;
 import org.openecomp.sdc.common.errors.SdcConfigurationException;
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
-import org.openecomp.sdc.logging.api.Logger;
-import org.openecomp.sdc.logging.api.LoggerFactory;
 
 public class CassandraSessionFactory {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(CassandraSessionFactory.class);
+    private static final MappingCodec<Instant, Date> DATE_CODEC =
+        new MappingCodec<>(TypeCodecs.TIMESTAMP, GenericType.of(Date.class)) {
+            @Override
+            protected Date innerToOuter(Instant value) {
+                return value == null ? null : Date.from(value);
+            }
+
+            @Override
+            protected Instant outerToInner(Date value) {
+                return value == null ? null : Instant.ofEpochMilli(value.getTime());
+            }
+        };
 
     private CassandraSessionFactory() {
-        // static methods, cannot be instantiated
     }
 
-    public static Session getSession() {
+    public static CqlSession getSession() {
         return ReferenceHolder.CASSANDRA;
     }
 
-    /**
-     * New cassandra session session.
-     *
-     * @return the session
-     */
-    public static Session newCassandraSession() {
+    public static CqlSession newCassandraSession() {
         String[] addresses = CassandraUtils.getAddresses();
-        int cassandraPort = CassandraUtils.getCassandraPort();
-        Long reconnectTimeout = CassandraUtils.getReconnectTimeout();
-        Cluster.Builder builder = Cluster.builder();
-        if (null != reconnectTimeout) {
-            builder.withReconnectionPolicy(new ConstantReconnectionPolicy(reconnectTimeout)).withRetryPolicy(DefaultRetryPolicy.INSTANCE);
-        }
-        builder.withPort(cassandraPort);
-        for (String address : addresses) {
-            builder.addContactPoint(address);
-        }
-        //Check if ssl
-        Boolean isSsl = CassandraUtils.isSsl();
-        if (isSsl) {
-            builder.withSSL(getSslOptions());
-        }
-        //Check if user/pass
-        Boolean isAuthenticate = CassandraUtils.isAuthenticate();
-        if (isAuthenticate) {
-            builder.withCredentials(CassandraUtils.getUser(), CassandraUtils.getPassword());
-        }
-        setConsistencyLevel(builder, addresses);
-        setLocalDataCenter(builder);
-        Cluster cluster = builder.build();
-        String keyStore = SessionContextProviderFactory.getInstance().createInterface().get().getTenant();
-        LOGGER
-            .info("Cassandra client created hosts: {} port: {} SSL enabled: {} reconnectTimeout", addresses, cassandraPort, isSsl, reconnectTimeout);
-        return cluster.connect(keyStore);
-    }
-
-    private static void setLocalDataCenter(Cluster.Builder builder) {
+        int port = CassandraUtils.getCassandraPort();
         String localDataCenter = CassandraUtils.getLocalDataCenter();
-        if (Objects.nonNull(localDataCenter)) {
-            LOGGER.info("localDatacenter was provided, setting Cassndra client to use datacenter: {} as local.", localDataCenter);
-            LoadBalancingPolicy tokenAwarePolicy = new TokenAwarePolicy(DCAwareRoundRobinPolicy.builder().withLocalDc(localDataCenter).build());
-            builder.withLoadBalancingPolicy(tokenAwarePolicy);
-        } else {
-            LOGGER.info("localDatacenter was provided,  the driver will use the datacenter of the first contact "
-                + "point that was reached at initialization");
+        CqlSessionBuilder builder = CqlSession.builder().addTypeCodecs(DATE_CODEC);
+        if (localDataCenter != null && !localDataCenter.isBlank()) {
+            builder.withLocalDatacenter(localDataCenter);
+        } else if (addresses.length > 0 || port != 9042) {
+            throw new SdcConfigurationException("Missing Cassandra localDataCenter");
         }
+        for (String address : addresses) {
+            builder.addContactPoint(new InetSocketAddress(address.trim(), port));
+        }
+        if (addresses.length == 0 && port != 9042) {
+            builder.addContactPoint(new InetSocketAddress("127.0.0.1", port));
+        }
+
+        ProgrammaticDriverConfigLoaderBuilder config = DriverConfigLoader.programmaticBuilder()
+            .withDuration(DefaultDriverOption.CONNECTION_CONNECT_TIMEOUT, Duration.ofSeconds(5))
+            .withDuration(DefaultDriverOption.REQUEST_TIMEOUT, Duration.ofSeconds(12))
+            .withDuration(DefaultDriverOption.RECONNECTION_MAX_DELAY, Duration.ofMinutes(10))
+            .withString(DefaultDriverOption.REQUEST_CONSISTENCY, addresses.length > 1
+                ? DefaultConsistencyLevel.valueOf(CassandraUtils.getConsistencyLevel()).name()
+                : DefaultConsistencyLevel.LOCAL_ONE.name());
+        Long reconnectTimeout = CassandraUtils.getReconnectTimeout();
+        if (reconnectTimeout != null) {
+            config.withString(DefaultDriverOption.RECONNECTION_POLICY_CLASS, "ConstantReconnectionPolicy")
+                .withDuration(DefaultDriverOption.RECONNECTION_BASE_DELAY, Duration.ofMillis(reconnectTimeout));
+        }
+        if (CassandraUtils.isSsl()) {
+            configureTls(config);
+        }
+        if (CassandraUtils.isAuthenticate()) {
+            builder.withAuthCredentials(CassandraUtils.getUser(), CassandraUtils.getPassword());
+        }
+        String keyspace = SessionContextProviderFactory.getInstance().createInterface().get().getTenant();
+        return builder.withConfigLoader(config.build()).withKeyspace(keyspace).build();
     }
 
-    private static void setConsistencyLevel(Cluster.Builder builder, String[] addresses) {
-        if (addresses != null && addresses.length > 1) {
-            String consistencyLevel = CassandraUtils.getConsistencyLevel();
-            if (Objects.nonNull(consistencyLevel)) {
-                LOGGER.info("consistencyLevel was provided, setting Cassandra client to use consistencyLevel: {}" + " as ", consistencyLevel);
-                builder.withQueryOptions(new QueryOptions().setConsistencyLevel(ConsistencyLevel.valueOf(consistencyLevel)));
-            }
-        }
-    }
-
-    private static SSLOptions getSslOptions() {
-        Optional<String> trustStorePath = Optional.ofNullable(CassandraUtils.getTruststore());
-        if (!trustStorePath.isPresent()) {
+    private static void configureTls(ProgrammaticDriverConfigLoaderBuilder config) {
+        String path = CassandraUtils.getTruststore();
+        String password = CassandraUtils.getTruststorePassword();
+        if (path == null || path.isBlank()) {
             throw new SdcConfigurationException("Missing configuration for Cassandra trustStorePath");
         }
-        Optional<String> trustStorePassword = Optional.ofNullable(CassandraUtils.getTruststorePassword());
-        if (!trustStorePassword.isPresent()) {
+        if (password == null) {
             throw new SdcConfigurationException("Missing configuration for Cassandra trustStorePassword");
         }
-        SSLContext context = getSslContext(trustStorePath.get(), trustStorePassword.get());
-        String[] css = new String[]{"TLS_RSA_WITH_AES_128_CBC_SHA"};
-        return RemoteEndpointAwareJdkSSLOptions.builder().withSSLContext(context).withCipherSuites(css).build();
-    }
-
-    private static SSLContext getSslContext(String truststorePath, String trustStorePassword) {
-        try (FileInputStream tsf = new FileInputStream(truststorePath)) {
-            SSLContext ctx = SSLContext.getInstance("TLS");
-            KeyStore ts = KeyStore.getInstance("JKS");
-            ts.load(tsf, trustStorePassword.toCharArray());
-            TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            tmf.init(ts);
-            ctx.init(null, tmf.getTrustManagers(), new SecureRandom());
-            return ctx;
-        } catch (Exception exception) {
-            throw new SdcConfigurationException("Failed to get SSL Contexts for Cassandra connection", exception);
-        }
+        config.withString(DefaultDriverOption.SSL_ENGINE_FACTORY_CLASS, "DefaultSslEngineFactory")
+            .withString(DefaultDriverOption.SSL_TRUSTSTORE_PATH, path)
+            .withString(DefaultDriverOption.SSL_TRUSTSTORE_PASSWORD, password)
+            .withStringList(DefaultDriverOption.SSL_CIPHER_SUITES, List.of("TLS_RSA_WITH_AES_128_CBC_SHA"));
     }
 
     private static class ReferenceHolder {
 
-        private static final Session CASSANDRA = newCassandraSession();
+        private static final CqlSession CASSANDRA = newCassandraSession();
 
-        private ReferenceHolder() {
-            // prevent instantiation
+        static {
+            Runtime.getRuntime().addShutdownHook(new Thread(CASSANDRA::close, "onboarding-cassandra-shutdown"));
         }
     }
 }

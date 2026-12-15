@@ -19,11 +19,6 @@
  */
 package org.openecomp.sdc.vendorlicense.dao.types;
 
-import com.datastax.driver.mapping.annotations.ClusteringColumn;
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -43,33 +38,22 @@ import org.openecomp.sdc.versioning.dao.types.VersionableEntity;
 
 @Getter
 @Setter
-@Table(keyspace = "dox", name = "entitlement_pool")
 public class EntitlementPoolEntity implements VersionableEntity {
 
     private static final String ENTITY_TYPE = "Entitlement Pool";
-    @PartitionKey
-    @Column(name = "vlm_id")
     private String vendorLicenseModelId;
-    @PartitionKey(value = 1)
-    @Frozen
+
     private Version version;
-    @ClusteringColumn
-    @Column(name = "ep_id")
     private String id;
     private String name;
     private String description;
     private EntitlementPoolType type;
-    @Column(name = "threshold")
     private Integer thresholdValue;
-    @Column(name = "threshold_unit")
     private ThresholdUnit thresholdUnit;
     private String increments;
-    @Column(name = "operational_scope")
-    @Frozen
+
     private MultiChoiceOrOther<OperationalScope> operationalScope;
-    @Column(name = "ref_fg_ids")
     private Set<String> referencingFeatureGroups = new HashSet<>();
-    @Column(name = "version_uuid")
     private String versionUuId;
     private String startDate;
     private String expiryDate;

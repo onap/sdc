@@ -21,14 +21,20 @@ package org.openecomp.sdc.notification.dao.impl;
 
 import static org.openecomp.core.nosqldb.impl.cassandra.CassandraSessionFactory.getSession;
 
-import com.datastax.driver.core.BatchStatement;
-import com.datastax.driver.core.ResultSet;
-import com.datastax.driver.core.Statement;
-import com.datastax.driver.core.utils.UUIDs;
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.cql.BatchStatement;
+import com.datastax.oss.driver.api.core.cql.BatchType;
+import com.datastax.oss.driver.api.core.cql.BoundStatement;
+import com.datastax.oss.driver.api.core.cql.ResultSet;
+import com.datastax.oss.driver.api.core.uuid.Uuids;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Delete;
+import com.datastax.oss.driver.api.mapper.annotations.Insert;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -49,18 +55,8 @@ import org.openecomp.sdc.notification.dtos.NotificationsStatus;
 public class NotificationsDaoCassandraImpl extends CassandraBaseDao<NotificationEntity> implements NotificationsDao {
 
     private static final NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static final Mapper<NotificationEntity> mapper = noSqlDb.getMappingManager().mapper(NotificationEntity.class);
-    private static final NotificationsAccessor accessor = noSqlDb.getMappingManager().createAccessor(NotificationsAccessor.class);
-
-    @Override
-    protected Mapper<NotificationEntity> getMapper() {
-        return mapper;
-    }
-
-    @Override
-    protected Object[] getKeys(NotificationEntity entity) {
-        return new Object[]{entity.getOwnerId(), entity.getEventId()};
-    }
+    private static final NotificationsAccessor accessor =
+        new NotificationsDaoCassandraImpl_NotificationsAccessorMapperBuilder(noSqlDb.getSession()).build().dao();
 
     @Override
     public List<NotificationEntity> list(NotificationEntity entity) {
@@ -95,7 +91,7 @@ public class NotificationsDaoCassandraImpl extends CassandraBaseDao<Notification
         NotificationsStatusImpl notificationsStatus = new NotificationsStatusImpl();
         List<NotificationEntity> entities = accessor.getNotifications(ownerId, numOfRecordsToReturn).all();
         if (CollectionUtils.isNotEmpty(entities)) {
-            long lastSeen = UUIDs.unixTimestamp(lastScannedEventId);
+            long lastSeen = Uuids.unixTimestamp(lastScannedEventId);
             populateNewNotifications(notificationsStatus, entities, lastSeen);
             UUID firstScannedEventId = entities.get(0).getEventId();
             notificationsStatus.setLastScanned(firstScannedEventId);
@@ -109,7 +105,7 @@ public class NotificationsDaoCassandraImpl extends CassandraBaseDao<Notification
         for (NotificationEntity entity : entities) {
             UUID eventId = entity.getEventId();
             notificationsStatus.addNotification(entity);
-            if (UUIDs.unixTimestamp(eventId) > lastSeen) {
+            if (Uuids.unixTimestamp(eventId) > lastSeen) {
                 notificationsStatus.addNewNotificationUUID(eventId);
             }
         }
@@ -121,7 +117,7 @@ public class NotificationsDaoCassandraImpl extends CassandraBaseDao<Notification
         NotificationsStatusImpl notificationsStatus = new NotificationsStatusImpl();
         List<NotificationEntity> entities = accessor.getPrevNotifications(ownerId, prevLastScannedEventId, numOfRecordsToReturn).all();
         if (CollectionUtils.isNotEmpty(entities)) {
-            long lastSeen = UUIDs.unixTimestamp(lastSeenNotification);
+            long lastSeen = Uuids.unixTimestamp(lastSeenNotification);
             populateNewNotifications(notificationsStatus, entities, lastSeen);
         }
         return notificationsStatus;
@@ -166,37 +162,69 @@ public class NotificationsDaoCassandraImpl extends CassandraBaseDao<Notification
         private boolean isNewNotification(LastSeenNotificationEntity lastSeenNotification,
                                           NotificationEntity notification) {
             return Objects.isNull(lastSeenNotification.getLastEventId()) ||
-                UUIDs.unixTimestamp(notification.getEventId()) >
-                    UUIDs.unixTimestamp(lastSeenNotification.getLastEventId());
+                Uuids.unixTimestamp(notification.getEventId()) >
+                    Uuids.unixTimestamp(lastSeenNotification.getLastEventId());
         }
     */
     @Override
     public void createBatch(List<NotificationEntity> notificationEntities) {
-        BatchStatement batch = new BatchStatement();
-        List<Statement> statements = notificationEntities.stream().map(mapper::saveQuery).collect(Collectors.toList());
-        batch.addAll(statements);
-        getSession().execute(batch);
+        List<BoundStatement> statements = notificationEntities.stream().map(accessor::saveStatement).collect(Collectors.toList());
+        noSqlDb.getSession().execute(BatchStatement.newInstance(BatchType.LOGGED).addAll(statements));
     }
 
-    @Accessor
+    @Override
+    protected void save(NotificationEntity entity) {
+        accessor.save(entity);
+    }
+
+    @Override
+    public NotificationEntity get(NotificationEntity entity) {
+        return accessor.find(entity.getOwnerId(), entity.getEventId());
+    }
+
+    @Override
+    public void delete(NotificationEntity entity) {
+        accessor.delete(entity);
+    }
+
+    @Mapper
+    interface NotificationsAccessorMapper {
+
+        @DaoFactory
+        NotificationsAccessor dao();
+    }
+
+    @Dao
     interface NotificationsAccessor {
 
-        @Query("select * from notifications where owner_id=?")
-        Result<NotificationEntity> list(String ownerId);
+        @Delete
+        void delete(NotificationEntity entity);
 
-        @Query("select * from notifications where owner_id=? limit ?")
-        Result<NotificationEntity> getNotifications(String ownerId, int limit);
+        @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+        void save(NotificationEntity entity);
 
-        @Query("select * from notifications where owner_id=? and event_id > ? limit ?")
-        Result<NotificationEntity> getNewNotifications(String ownerId, UUID lastScannedEventId, int limit);
+        @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
+        BoundStatement saveStatement(NotificationEntity entity);
 
-        @Query("select * from notifications where owner_id=? and event_id < ? limit ?")
-        Result<NotificationEntity> getPrevNotifications(String ownerId, UUID prevLastScannedEventId, int limit);
+        @Select
+        NotificationEntity find(String ownerId, UUID eventId);
 
-        @Query("select count(*) from notifications where owner_id=? and event_id > ? and event_id <= ?")
+        @Query("select * from notifications where owner_id=:ownerId")
+        PagingIterable<NotificationEntity> list(String ownerId);
+
+        @Query("select * from notifications where owner_id=:ownerId limit :resultLimit")
+        PagingIterable<NotificationEntity> getNotifications(String ownerId, int resultLimit);
+
+        @Query("select * from notifications where owner_id=:ownerId and event_id > :lastScannedEventId limit :resultLimit")
+        PagingIterable<NotificationEntity> getNewNotifications(String ownerId, UUID lastScannedEventId, int resultLimit);
+
+        @Query("select * from notifications where owner_id=:ownerId and event_id < :prevLastScannedEventId limit :resultLimit")
+        PagingIterable<NotificationEntity> getPrevNotifications(String ownerId, UUID prevLastScannedEventId, int resultLimit);
+
+        @Query("select count(*) from notifications where owner_id=:ownerId and event_id > :lastScannedEventId and event_id <= :firstScannedEventId")
         ResultSet getNewNotificationsCount(String ownerId, UUID lastScannedEventId, UUID firstScannedEventId);
 
-        @Query("update notifications set read=true where owner_id=? and event_id=?")
+        @Query(value = "update notifications set read=true where owner_id=:ownerId and event_id=:eventId", nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
         ResultSet markAsRead(String ownerId, UUID eventId);
     }
 
