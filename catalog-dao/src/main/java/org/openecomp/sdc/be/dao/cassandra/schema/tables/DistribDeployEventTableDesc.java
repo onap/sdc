@@ -19,7 +19,8 @@
  */
 package org.openecomp.sdc.be.dao.cassandra.schema.tables;
 
-import com.datastax.driver.core.DataType;
+import com.datastax.oss.driver.api.core.type.DataType;
+import com.datastax.oss.driver.api.core.type.DataTypes;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -47,11 +48,11 @@ public class DistribDeployEventTableDesc extends DistribBaseEventTableDesc {
     @AllArgsConstructor
     enum DSEFieldsDescription {
         // @formatter:off
-        MODIFIER("modifier", DataType.varchar(), false),
-        CURR_VERSION("curr_version", DataType.varchar(), false),
-        DID("did", DataType.varchar(), true),
-        RESOURCE_NAME("resource_name", DataType.varchar(), false),
-        RESOURCE_TYPE("resource_type", DataType.varchar(), false);
+        MODIFIER("modifier", DataTypes.TEXT, false),
+        CURR_VERSION("curr_version", DataTypes.TEXT, false),
+        DID("did", DataTypes.TEXT, true),
+        RESOURCE_NAME("resource_name", DataTypes.TEXT, false),
+        RESOURCE_TYPE("resource_type", DataTypes.TEXT, false);
         // @formatter:on
 
         private final String name;

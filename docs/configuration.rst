@@ -232,7 +232,7 @@ BE-configuration.yaml
         # Cassandra hostname
         cassandraHosts: <%= @cassandra_ip %>
 
-        # Cassandra local data center name
+        # Required with configured hosts. Match the datacenter reported by Cassandra.
         localDataCenter: <%= @DC_NAME %>
 
         # The read timeout towards Cassandra when health check is invoked
@@ -252,6 +252,7 @@ BE-configuration.yaml
         password: {{cassandra_password}}
 
         # Should ssl be used
+        # With TLS, the server certificate must match the addresses used to reach Cassandra.
         ssl: false
 
         # Location of .truststore file
@@ -1132,9 +1133,10 @@ BE-onboarding-configuration.yaml
 
         # Backend onboarding notifications backend http port
         beHttpPort: <%= @catalog_port %>
-    # Casandra configuration
+    # Cassandra configuration
     cassandraConfig:
         cassandraHosts: [<%= @cassandra_ip %>]
+        # Required with configured hosts. Onboarding and Zusammen use this datacenter.
         localDataCenter: <%= @DC_NAME %>
         reconnectTimeout : 30000
         socketReadTimeout: <%= @socket_read_timeout %>
