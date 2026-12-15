@@ -19,26 +19,18 @@
  */
 package org.openecomp.sdc.versioning.dao.types;
 
-import com.datastax.driver.mapping.annotations.Column;
-import com.datastax.driver.mapping.annotations.Frozen;
-import com.datastax.driver.mapping.annotations.PartitionKey;
-import com.datastax.driver.mapping.annotations.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Table(keyspace = "dox", name = "version_history")
 @Getter
 @Setter
 @NoArgsConstructor
 public class VersionHistoryEntity {
 
-    @PartitionKey
-    @Column(name = "entity_id")
-    @Frozen
+
     private VersionableEntityId entityId;
-    @Column(name = "active_version")
-    @Frozen
+
     private Version version;
     private String user;
     private String description;

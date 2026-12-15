@@ -19,8 +19,8 @@
  */
 package org.openecomp.core.tools.model;
 
-import com.datastax.driver.core.ColumnDefinitions.Definition;
-import com.datastax.driver.core.DataType;
+import com.datastax.oss.driver.api.core.type.DataType;
+import com.datastax.oss.driver.api.core.type.DataTypes;
 import java.util.Arrays;
 
 public class ColumnDefinition {
@@ -37,11 +37,13 @@ public class ColumnDefinition {
         this.keyspace = keyspace;
         this.table = table;
         this.name = name;
-        this.type = type.getName().toString();
+        String cqlType = type.equals(DataTypes.TEXT) ? "varchar" : type.asCql(false, false);
+        int arguments = cqlType.indexOf('<');
+        this.type = arguments < 0 ? cqlType : cqlType.substring(0, arguments);
     }
 
-    public ColumnDefinition(Definition definition) {
-        this(definition.getKeyspace(), definition.getTable(), definition.getName(), definition.getType());
+    public ColumnDefinition(com.datastax.oss.driver.api.core.cql.ColumnDefinition definition) {
+        this(definition.getKeyspace().asInternal(), definition.getTable().asInternal(), definition.getName().asInternal(), definition.getType());
     }
 
     /**

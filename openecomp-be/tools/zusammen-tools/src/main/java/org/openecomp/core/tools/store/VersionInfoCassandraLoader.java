@@ -19,23 +19,33 @@
  */
 package org.openecomp.core.tools.store;
 
-import com.datastax.driver.mapping.Mapper;
-import com.datastax.driver.mapping.Result;
-import com.datastax.driver.mapping.annotations.Accessor;
-import com.datastax.driver.mapping.annotations.Query;
-import com.datastax.driver.mapping.annotations.QueryParameters;
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.PagingIterable;
+import com.datastax.oss.driver.api.core.type.codec.ExtraTypeCodecs;
+import com.datastax.oss.driver.api.core.type.codec.registry.MutableCodecRegistry;
+import com.datastax.oss.driver.api.mapper.annotations.Dao;
+import com.datastax.oss.driver.api.mapper.annotations.DaoFactory;
+import com.datastax.oss.driver.api.mapper.annotations.Mapper;
+import com.datastax.oss.driver.api.mapper.annotations.Query;
+import com.datastax.oss.driver.api.mapper.annotations.StatementAttributes;
 import java.util.Collection;
 import org.openecomp.core.nosqldb.api.NoSqlDb;
 import org.openecomp.core.nosqldb.factory.NoSqlDbFactory;
 import org.openecomp.sdc.versioning.dao.VersionInfoDao;
 import org.openecomp.sdc.versioning.dao.VersionInfoDaoFactory;
 import org.openecomp.sdc.versioning.dao.types.VersionInfoEntity;
+import org.openecomp.sdc.versioning.dao.types.VersionStatus;
 
 public class VersionInfoCassandraLoader {
 
     private static NoSqlDb noSqlDb = NoSqlDbFactory.getInstance().createInterface();
-    private static Mapper<VersionInfoEntity> mapper = noSqlDb.getMappingManager().mapper(VersionInfoEntity.class);
-    private static VersionInfoAccessor accessor = noSqlDb.getMappingManager().createAccessor(VersionInfoAccessor.class);
+    private static final VersionInfoAccessor accessor;
+
+    static {
+        CqlSession session = noSqlDb.getSession();
+        ((MutableCodecRegistry) session.getContext().getCodecRegistry()).register(ExtraTypeCodecs.enumNamesOf(VersionStatus.class));
+        accessor = new VersionInfoCassandraLoader_VersionInfoAccessorMapperBuilder(session).build().dao();
+    }
     private static VersionInfoDao versionInfoDao = VersionInfoDaoFactory.getInstance().createInterface();
 
     public void insertVersionInfo(VersionInfoEntity versionInfoEntity) {
@@ -46,11 +56,18 @@ public class VersionInfoCassandraLoader {
         return accessor.getAll().all();
     }
 
-    @Accessor
+    @Mapper
+    interface VersionInfoAccessorMapper {
+
+        @DaoFactory
+        VersionInfoAccessor dao();
+    }
+
+    @Dao
     interface VersionInfoAccessor {
 
         @Query("select * from dox.version_info ")
-        @QueryParameters(fetchSize = 400)
-        Result<VersionInfoEntity> getAll();
+        @StatementAttributes(pageSize = 400)
+        PagingIterable<VersionInfoEntity> getAll();
     }
 }
