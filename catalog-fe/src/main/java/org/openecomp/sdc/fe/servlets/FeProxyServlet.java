@@ -25,6 +25,7 @@ import com.google.common.annotations.VisibleForTesting;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Base64;
+import java.util.Objects;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.StringUtils;
@@ -137,7 +138,8 @@ public class FeProxyServlet extends SSLProxyServlet {
         String port;
         String path = "";
         if (uri.contains(ONBOARDING_CONTEXT)) {
-            uri = uri.replace(SDC1_FE_PROXY + ONBOARDING_CONTEXT, ONBOARDING_CONTEXT);
+            String contextPath = Objects.toString(config.getOnboardingForwardContext(), ONBOARDING_CONTEXT);
+            uri = uri.replace(SDC1_FE_PROXY + ONBOARDING_CONTEXT, contextPath);
             protocol = config.getOnboarding().getProtocolBe();
             host = config.getOnboarding().getHostBe();
             port = config.getOnboarding().getPortBe().toString();

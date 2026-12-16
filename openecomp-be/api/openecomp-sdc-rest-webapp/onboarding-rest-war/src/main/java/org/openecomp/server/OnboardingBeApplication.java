@@ -20,20 +20,14 @@
 
 package org.openecomp.server;
 
-import java.util.Map;
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
 import org.openecomp.server.configuration.OnboardingApplicationConfig;
 import org.openecomp.server.configuration.OnboardingMvcConfiguration;
-import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.autoconfigure.context.LifecycleAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.logging.LoggingSystem;
-import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
-import org.springframework.boot.web.server.WebServerFactoryCustomizer;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 /**
@@ -42,8 +36,8 @@ import org.springframework.context.annotation.Import;
  */
 @SpringBootConfiguration
 // Import the web server and shutdown lifecycle without adding unrelated auto-configured beans to the application context.
-@ImportAutoConfiguration({ServletWebServerFactoryAutoConfiguration.class, LifecycleAutoConfiguration.class})
-@Import({OnboardingApplicationConfig.class, OnboardingMvcConfiguration.class})
+@ImportAutoConfiguration(LifecycleAutoConfiguration.class)
+@Import({OnboardingApplicationConfig.class, OnboardingMvcConfiguration.class, OnboardingBeServer.class})
 public class OnboardingBeApplication {
 
     public static void main(String[] args) {
@@ -54,17 +48,10 @@ public class OnboardingBeApplication {
         // The session context is per thread, and the beans that read it while they are created are created on this one.
         SessionContextProviderFactory.getInstance().createInterface().create("onboarding", "dox");
         SpringApplication application = new SpringApplication(OnboardingBeApplication.class);
-        application.setBannerMode(Banner.Mode.OFF);
-        application.setDefaultProperties(Map.of("spring.lifecycle.timeout-per-shutdown-phase", "20s"));
         // Plain Spring allows both and Boot does not. OnboardingApplicationConfig replaces scanned prototypes such as
         // healthCheck with singletons of the same name.
         application.setAllowBeanDefinitionOverriding(true);
         application.setAllowCircularReferences(true);
         application.run(args);
-    }
-
-    @Bean
-    public WebServerFactoryCustomizer<JettyServletWebServerFactory> onboardingBeServer() {
-        return OnboardingBeServer::customize;
     }
 }

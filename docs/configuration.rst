@@ -136,6 +136,23 @@ environment.json
 
 
 
+Onboarding backend context path
+===============================
+
+The onboarding backend and its integration-test readiness probe use
+``/onboarding-api`` by default. To change both, set ``ONBOARDING_CONTEXT_PATH``
+in the onboarding container. Use an empty value to mount onboarding at the
+root. The ``/api-docs`` path and its descendants are reserved for Swagger.
+
+For a full SDC deployment with a custom context path, set
+``onboardingForwardContext`` in the frontend ``configuration.yaml`` to the
+same path (``""`` for the root context). The frontend still accepts the public
+``/sdc1/feProxy/onboarding-api`` prefix. Update the onboarding
+``healthCheckUri`` and ``downloadCsarUri`` in the catalog backend configuration,
+and use the same prefix for any Kubernetes probe that contacts onboarding
+directly. If you run asdctool against that deployment, update the onboarding
+URIs in its configuration too.
+
 Backend Configurations
 ======================
 

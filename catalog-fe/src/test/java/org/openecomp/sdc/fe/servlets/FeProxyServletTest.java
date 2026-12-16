@@ -131,6 +131,7 @@ public class FeProxyServletTest {
 	@Before
 	public void setUp() {
 		when(configuration.getCatalogFacadeMs()).thenReturn(catalogFacadeMsConfig);
+		when(configuration.getOnboardingForwardContext()).thenReturn(null);
 		when(servletRequest.getQueryString()).thenReturn(null);
 		when(catalogFacadeMsConfig.getPath()).thenReturn(null);
 	}
@@ -162,6 +163,21 @@ public class FeProxyServletTest {
 		String rewriteURI = feProxy.rewriteTarget(servletRequest);
 
 		assertTrue(rewriteURI.equals(expectedChangedUrl));
+	}
+
+	@Test
+	public void testRewriteOnboardingRequestWithCustomUpstreamContext() {
+		when(servletRequest.getRequestURI()).thenReturn("/sdc1/feProxy/onboarding-api/v1.0/healthcheck");
+		when(servletRequest.getRequestURL()).thenReturn(new StringBuffer(
+			"http://localhost:8080/sdc1/feProxy/onboarding-api/v1.0/healthcheck"));
+		when(servletRequest.getQueryString()).thenReturn("detail=true");
+		String upstream = ONBOARDING_BE_PROTOCOL + "://" + ONBOARDING_BE_HOST + ":" + ONBOARDING_BE_PORT;
+
+		when(configuration.getOnboardingForwardContext()).thenReturn("/onboarding.v2");
+		assertEquals(upstream + "/onboarding.v2/v1.0/healthcheck?detail=true", feProxy.rewriteTarget(servletRequest));
+
+		when(configuration.getOnboardingForwardContext()).thenReturn("");
+		assertEquals(upstream + "/v1.0/healthcheck?detail=true", feProxy.rewriteTarget(servletRequest));
 	}
 
 

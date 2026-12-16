@@ -23,6 +23,7 @@ package org.openecomp.server;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Pattern;
 import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.eclipse.jetty.http.HttpCompliance;
 import org.eclipse.jetty.rewrite.handler.RedirectRegexRule;
@@ -38,9 +39,14 @@ import org.eclipse.jetty.server.SslConnectionFactory;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.DefaultHandler;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
-import org.eclipse.jetty.util.thread.QueuedThreadPool;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.embedded.EmbeddedWebServerFactoryCustomizerAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
 import org.springframework.boot.web.server.MimeMappings;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 /**
  * The Jetty server around onboarding-be, configured the way the Jetty distribution configured it from
@@ -48,27 +54,34 @@ import org.springframework.boot.web.server.MimeMappings;
  * {@code start.d} files the deployments mounted, with their values as defaults, so a deployment that overrode them
  * sets them as system properties.
  */
-final class OnboardingBeServer {
+@Configuration(proxyBeanMethods = false)
+@ImportAutoConfiguration({ServletWebServerFactoryAutoConfiguration.class, EmbeddedWebServerFactoryCustomizerAutoConfiguration.class})
+class OnboardingBeServer {
 
-    private OnboardingBeServer() {
+    private static final String API_DOCS_CONTEXT_PATH = "/api-docs";
+
+    @Bean
+    WebServerFactoryCustomizer<JettyServletWebServerFactory> onboardingBeServerCustomizer() {
+        return OnboardingBeServer::customize;
     }
 
-    static void customize(JettyServletWebServerFactory factory) {
-        factory.setThreadPool(new QueuedThreadPool(200, 10, 60000));
-        factory.setContextPath("/onboarding-api");
+    private static void customize(JettyServletWebServerFactory factory) {
         // Rather than Boot's "application": the WAR's context was named after the WAR file.
         factory.setDisplayName("onboarding-be");
         // Jetty's own MIME types, as in the distribution, rather than Boot's list on top of them.
         factory.setMimeMappings(new MimeMappings());
         factory.addConfigurations(new OnboardingBeWebApp());
-        factory.addServerCustomizers(server -> configure(server, System.getProperties()));
+        factory.addServerCustomizers(server -> configure(server, System.getProperties(), factory.getContextPath()));
     }
 
     /**
      * Replaces the connector Boot created, and puts the application next to the swagger UI's {@code api-docs.war}
      * and in front of the default handler, as the distribution's deployer did.
      */
-    static void configure(Server server, Properties properties) {
+    static void configure(Server server, Properties properties, String contextPath) {
+        if (contextPath.equals(API_DOCS_CONTEXT_PATH) || contextPath.startsWith(API_DOCS_CONTEXT_PATH + "/")) {
+            throw new IllegalArgumentException("server.servlet.context-path cannot use the reserved " + API_DOCS_CONTEXT_PATH + " path");
+        }
         HttpConfiguration httpConfig = new HttpConfiguration();
         httpConfig.setSecurePort(8443);
         httpConfig.setSendServerVersion(false);
@@ -78,13 +91,15 @@ final class OnboardingBeServer {
         server.setConnectors(new Connector[]{httpConnector(server, httpConfig, properties), httpsConnector(server, httpConfig, properties)});
 
         WebAppContext apiDocs = new WebAppContext();
-        apiDocs.setContextPath("/api-docs");
+        apiDocs.setContextPath(API_DOCS_CONTEXT_PATH);
         apiDocs.setDisplayName("api-docs");
         apiDocs.setWar(Paths.get("webapps/api-docs.war").toAbsolutePath().toString());
         ContextHandlerCollection contexts = new ContextHandlerCollection();
         contexts.setHandlers(List.of(server.getHandler(), apiDocs));
         // Preserve the distribution's 302 for context roots requested without a trailing slash.
-        RedirectRegexRule contextRedirect = new RedirectRegexRule("/(onboarding-api|api-docs)", "/$1/");
+        String docsPattern = Pattern.quote(apiDocs.getContextPath());
+        String contextRoots = contextPath.isEmpty() ? docsPattern : Pattern.quote(contextPath) + "|" + docsPattern;
+        RedirectRegexRule contextRedirect = new RedirectRegexRule("(" + contextRoots + ")", "$1/");
         contextRedirect.setMatchQuery(false);
         contextRedirect.setAddQueries(true);
         RewriteHandler rewrite = new RewriteHandler();

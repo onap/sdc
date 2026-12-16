@@ -1,0 +1,17 @@
+spring:
+  main:
+    banner-mode: 'off'
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+server:
+  forward-headers-strategy: none
+  servlet:
+    context-path: ${ONBOARDING_CONTEXT_PATH:/onboarding-api}
+  jetty:
+    # Zero leaves Jetty's native form limits and JVM overrides in effect.
+    max-form-keys: 0
+    max-http-form-post-size: 0B
+    threads:
+      min: 10
+      max: 200
+      idle-timeout: 60s
