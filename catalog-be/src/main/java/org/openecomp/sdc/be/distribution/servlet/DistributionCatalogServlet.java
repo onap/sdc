@@ -21,7 +21,6 @@
  */
 package org.openecomp.sdc.be.distribution.servlet;
 
-import com.jcabi.aspects.Loggable;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -65,7 +64,6 @@ import org.openecomp.sdc.exception.ResponseFormat;
  *
  * @author tgitelman
  */
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Path("/v1/catalog")
 @Tags({@Tag(name = "SDCE-7 APIs")})
 @Servers({@Server(url = "/sdc")})

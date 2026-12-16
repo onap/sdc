@@ -64,9 +64,7 @@ public class CatalogBeApplicationConfig {
         "@annotation(org.openecomp.sdc.be.components.impl.lock.LockingTransactional) and args(componentId, componentType,..)";
 
     /**
-     * Applies {@link ComponentLockAspect#lock} around every {@code @LockingTransactional} method. Built by hand
-     * rather than by annotating the aspect with {@code @Aspect}: the jcabi {@code ajc} step in this module's build
-     * would then also weave it into the classes at compile time, as an AspectJ singleton it cannot instantiate.
+     * Applies {@link ComponentLockAspect#lock} around every {@code @LockingTransactional} method.
      */
     @Bean
     public AspectJPointcutAdvisor lockingTransactionAdvisor(BeanFactory beanFactory) throws NoSuchMethodException {

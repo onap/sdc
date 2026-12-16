@@ -19,7 +19,6 @@
  */
 package org.openecomp.sdc.be.servlets;
 
-import com.jcabi.aspects.Loggable;
 import fj.data.Either;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -66,7 +65,6 @@ import org.springframework.stereotype.Controller;
 /**
  * Root resource (exposed at "/" path)
  */
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 @Path("/v1/catalog")

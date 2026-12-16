@@ -1,6 +1,7 @@
 /*
  * ============LICENSE_START=======================================================
  *  Copyright (C) 2021 Nordix Foundation
+ *  Modifications copyright (C) 2026 Deutsche Telekom AG
  *  ================================================================================
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -25,7 +26,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.openecomp.sdc.be.servlets.ConstraintViolationResponseAssert.assertSingleViolation;
 
 import java.io.File;
 import java.io.FileReader;
@@ -74,6 +77,7 @@ import org.openecomp.sdc.be.model.Model;
 import org.openecomp.sdc.be.model.Resource;
 import org.openecomp.sdc.be.model.User;
 import org.openecomp.sdc.be.servlets.builder.ServletResponseBuilder;
+import org.openecomp.sdc.be.servlets.exception.ConstraintViolationExceptionMapper;
 import org.openecomp.sdc.be.servlets.exception.OperationExceptionMapper;
 import org.openecomp.sdc.be.user.Role;
 import org.openecomp.sdc.be.user.UserBusinessLogic;
@@ -154,6 +158,7 @@ class ResourceUploadServletTest extends JerseyTest {
                 }
             })
             .register(new OperationExceptionMapper(new ServletResponseBuilder(), responseFormatManager))
+            .register(ConstraintViolationExceptionMapper.class)
             .register(MultiPartFeature.class)
             .property("contextConfig", context);
     }
@@ -315,6 +320,29 @@ class ResourceUploadServletTest extends JerseyTest {
         final Response response = doValidCallToBulkImport(userId);
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR_500);
+    }
+
+    @Test
+    void bulkImportWithoutMetadataIsRejectedBeforeTheServletRuns() throws IOException {
+        final FormDataMultiPart multipartEntity = new FormDataMultiPart();
+        multipartEntity.bodyPart(new FileDataBodyPart("nodeTypesYaml", Path.of("src/test/resources/node-types/nodeTypes.yaml").toFile()));
+        final Response response = target().path(bulkImportPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .post(Entity.entity(multipartEntity, MediaType.MULTIPART_FORM_DATA), Response.class);
+        assertSingleViolation(response, "bulkImport.nodeTypeMetadata", "must not be null");
+        verifyNoInteractions(resourceImportManager);
+    }
+
+    @Test
+    void bulkImportWithoutNodeTypesYamlIsRejectedBeforeTheServletRuns() throws IOException, ParseException {
+        final FormDataMultiPart multipartEntity = new FormDataMultiPart()
+            .field("nodeTypeMetadataJson", parseFileToJsonString(Path.of("src/test/resources/node-types/payload.json")),
+                MediaType.APPLICATION_JSON_TYPE);
+        final Response response = target().path(bulkImportPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .post(Entity.entity(multipartEntity, MediaType.MULTIPART_FORM_DATA), Response.class);
+        assertSingleViolation(response, "bulkImport.nodeTypesYamlInputStream", "must not be null");
+        verifyNoInteractions(resourceImportManager);
     }
 
     private Response doValidCallToBulkImport(final String userId) throws IOException, ParseException {

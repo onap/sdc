@@ -1,6 +1,7 @@
 /*
  * ============LICENSE_START=======================================================
  *  Copyright (C) 2021 Nordix Foundation
+ *  Modifications copyright (C) 2026 Deutsche Telekom AG
  *  ================================================================================
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -22,7 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.openecomp.sdc.be.servlets.ConstraintViolationResponseAssert.assertSingleViolation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -66,6 +69,7 @@ import org.openecomp.sdc.be.impl.WebAppContextWrapper;
 import org.openecomp.sdc.be.model.Model;
 import org.openecomp.sdc.be.model.jsonjanusgraph.operations.exception.OperationException;
 import org.openecomp.sdc.be.servlets.builder.ServletResponseBuilder;
+import org.openecomp.sdc.be.servlets.exception.ConstraintViolationExceptionMapper;
 import org.openecomp.sdc.be.servlets.exception.OperationExceptionMapper;
 import org.openecomp.sdc.be.ui.model.ModelCreateRequest;
 import org.openecomp.sdc.be.user.UserBusinessLogic;
@@ -176,6 +180,7 @@ class ModelServletTest extends JerseyTest {
                 }
             })
             .register(new OperationExceptionMapper(new ServletResponseBuilder(), responseFormatManager))
+            .register(ConstraintViolationExceptionMapper.class)
             .register(MultiPartFeature.class)
             .property("contextConfig", context);
     }
@@ -261,6 +266,60 @@ class ModelServletTest extends JerseyTest {
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
         assertEquals(Status.INTERNAL_SERVER_ERROR.getStatusCode(), response.getStatus());
+    }
+
+    @Test
+    void createModelWithoutModelPartIsRejectedBeforeTheServletRuns() throws IOException {
+        final FormDataMultiPart formDataMultiPart = new FormDataMultiPart()
+            .field("modelImportsZip", new byte[0], MediaType.MULTIPART_FORM_DATA_TYPE);
+        final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
+        assertSingleViolation(response, "createModel.modelCreateRequest", "must not be null");
+        verifyNoInteractions(modelBusinessLogic);
+    }
+
+    @Test
+    void createModelWithoutImportsZipIsRejectedBeforeTheServletRuns() throws IOException {
+        final FormDataMultiPart formDataMultiPart = new FormDataMultiPart()
+            .field("model", parseToJsonString(modelCreateRequest), MediaType.APPLICATION_JSON_TYPE);
+        final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
+        assertSingleViolation(response, "createModel.modelImportsZip", "must not be null");
+        verifyNoInteractions(modelBusinessLogic);
+    }
+
+    @Test
+    void createModelWithoutModelTypeIsRejectedBeforeTheServletRuns() throws IOException {
+        modelCreateRequest.setModelType(null);
+        final FormDataMultiPart formDataMultiPart = buildCreateFormDataMultiPart(new byte[0], parseToJsonString(modelCreateRequest));
+        final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
+        assertSingleViolation(response, "createModel.modelCreateRequest.modelType", "Model type cannot be null");
+        verifyNoInteractions(modelBusinessLogic);
+    }
+
+    @Test
+    void updateModelImportsWithoutModelNameIsRejectedBeforeTheServletRuns() throws IOException {
+        final FormDataMultiPart formDataMultiPart = new FormDataMultiPart()
+            .field("modelImportsZip", new byte[0], MediaType.MULTIPART_FORM_DATA_TYPE);
+        final var response = target(importsPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .put(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
+        assertSingleViolation(response, "updateModelImports.modelName", "must not be null");
+        verifyNoInteractions(modelBusinessLogic);
+    }
+
+    @Test
+    void updateModelImportsWithoutImportsZipIsRejectedBeforeTheServletRuns() throws IOException {
+        final FormDataMultiPart formDataMultiPart = new FormDataMultiPart().field("modelName", "model1");
+        final var response = target(importsPath.toString()).request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, USER_ID)
+            .put(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
+        assertSingleViolation(response, "updateModelImports.modelImportsZip", "must not be null");
+        verifyNoInteractions(modelBusinessLogic);
     }
 
     @Test

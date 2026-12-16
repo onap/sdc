@@ -21,7 +21,6 @@ package org.openecomp.sdc.be.servlets;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.jcabi.aspects.Loggable;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -52,7 +51,6 @@ import org.openecomp.sdc.common.api.HealthCheckWrapper;
 import org.openecomp.sdc.common.log.wrappers.Logger;
 import org.springframework.stereotype.Controller;
 
-@Loggable(prepend = true, value = Loggable.TRACE, trim = false)
 @Path("/")
 @Tags({@Tag(name = "SDCE-2 APIs")})
 @Server(url = "/sdc2/rest")

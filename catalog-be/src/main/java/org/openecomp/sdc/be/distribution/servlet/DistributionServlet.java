@@ -20,7 +20,6 @@
  */
 package org.openecomp.sdc.be.distribution.servlet;
 
-import com.jcabi.aspects.Loggable;
 import fj.data.Either;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -61,7 +60,6 @@ import org.springframework.stereotype.Controller;
  *
  * @author tgitelman
  */
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Path("/v1")
 @Tags({@Tag(name = "SDCE-6 APIs")})
 @Servers({@Server(url = "/sdc")})

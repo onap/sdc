@@ -19,9 +19,6 @@
  */
 package org.openecomp.sdc.common.config;
 
-import com.jcabi.aspects.Loggable;
-
-@Loggable(prepend = true, value = Loggable.TRACE, trim = false)
 public abstract class AbsEcompErrorManager {
 
     public static final String PARAM_STR = "%s";

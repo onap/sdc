@@ -1,6 +1,7 @@
 /*
  * ============LICENSE_START=======================================================
  *  Copyright (C) 2021 Nordix Foundation
+ *  Modifications copyright (C) 2026 Deutsche Telekom AG
  *  ================================================================================
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -24,11 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.openecomp.sdc.be.servlets.ConstraintViolationResponseAssert.assertSingleViolation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fj.data.Either;
+import java.io.IOException;
 import javax.ws.rs.client.Entity;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -43,6 +47,7 @@ import org.openecomp.sdc.be.datatypes.enums.ComponentTypeEnum;
 import org.openecomp.sdc.be.model.CapabilityDefinition;
 import org.openecomp.sdc.be.model.jsonjanusgraph.operations.exception.OperationException;
 import org.openecomp.sdc.be.servlets.builder.ServletResponseBuilder;
+import org.openecomp.sdc.be.servlets.exception.ConstraintViolationExceptionMapper;
 import org.openecomp.sdc.be.servlets.exception.OperationExceptionMapper;
 import org.openecomp.sdc.be.ui.mapper.CapabilityMapper;
 import org.openecomp.sdc.be.ui.model.ComponentInstanceCapabilityUpdateModel;
@@ -73,7 +78,8 @@ class ComponentInstanceCapabilityServletTest extends JerseySpringBaseTest {
         var componentInstanceCapabilityServlet =
             new ComponentInstanceCapabilityServlet(componentInstanceBusinessLogicMock, capabilityMapper, servletResponseBuilder);
         return super.configure().register(componentInstanceCapabilityServlet)
-            .register(new OperationExceptionMapper(servletResponseBuilder));
+            .register(new OperationExceptionMapper(servletResponseBuilder))
+            .register(ConstraintViolationExceptionMapper.class);
     }
 
     @BeforeAll
@@ -199,6 +205,49 @@ class ComponentInstanceCapabilityServletTest extends JerseySpringBaseTest {
         assertEquals(errorInfo.getCode(), response.getStatus(), "The update status should be as expected");
         assertEquals(errorInfo.getMessageId(), responseFormat.getMessageId());
         assertEquals(errorInfo.getMessage(), responseFormat.getText());
+    }
+
+    @Test
+    void updateInstanceRequirementWithoutNameIsRejectedBeforeTheServletRuns() throws IOException {
+        final var updateModel = createDefaultUpdateMode();
+        updateModel.setName(null);
+        final var url =
+            String.format(UPDATE_INSTANCE_REQUIREMENT_PATH_FORMAT, ComponentTypeEnum.SERVICE_PARAM_NAME, componentId, componentInstanceId);
+        final Response response = target()
+            .path(url)
+            .request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, userId)
+            .put(Entity.entity(parseToJson(updateModel), MediaType.APPLICATION_JSON));
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.name", "must not be null");
+        verifyNoInteractions(componentInstanceBusinessLogicMock);
+    }
+
+    @Test
+    void updateInstanceRequirementWithEmptyTypeIsRejectedBeforeTheServletRuns() throws IOException {
+        final var updateModel = createDefaultUpdateMode();
+        updateModel.setType("");
+        final var url =
+            String.format(UPDATE_INSTANCE_REQUIREMENT_PATH_FORMAT, ComponentTypeEnum.SERVICE_PARAM_NAME, componentId, componentInstanceId);
+        final Response response = target()
+            .path(url)
+            .request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, userId)
+            .put(Entity.entity(parseToJson(updateModel), MediaType.APPLICATION_JSON));
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.type", "size must be between 1 and 2147483647");
+        verifyNoInteractions(componentInstanceBusinessLogicMock);
+    }
+
+    @Test
+    void updateInstanceRequirementWithoutBodyIsRejectedBeforeTheServletRuns() throws IOException {
+        final var url =
+            String.format(UPDATE_INSTANCE_REQUIREMENT_PATH_FORMAT, ComponentTypeEnum.SERVICE_PARAM_NAME, componentId, componentInstanceId);
+        final Response response = target()
+            .path(url)
+            .request(MediaType.APPLICATION_JSON)
+            .header(Constants.USER_ID_HEADER, userId)
+            .put(Entity.entity("", MediaType.APPLICATION_JSON));
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel", "must not be null");
+        verifyNoInteractions(componentInstanceBusinessLogicMock);
     }
 
     private ComponentInstanceCapabilityUpdateModel createDefaultUpdateMode() {
