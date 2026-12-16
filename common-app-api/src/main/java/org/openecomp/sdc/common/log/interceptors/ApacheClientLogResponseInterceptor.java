@@ -1,7 +1,6 @@
 package org.openecomp.sdc.common.log.interceptors;
 
 import java.io.IOException;
-import java.net.URI;
 import org.apache.http.HttpException;
 import org.apache.http.HttpMessage;
 import org.apache.http.HttpRequest;
@@ -21,11 +20,6 @@ public class ApacheClientLogResponseInterceptor extends AbstractMetricLogFilter<
     @Override
     protected String getTargetServiceName(HttpRequest httpRequest) {
         return httpRequest.getRequestLine().getUri();
-    }
-
-    @Override
-    protected String getServiceName(HttpRequest httpRequest) {
-        return URI.create(httpRequest.getRequestLine().getUri()).getPath();
     }
 
     @Override

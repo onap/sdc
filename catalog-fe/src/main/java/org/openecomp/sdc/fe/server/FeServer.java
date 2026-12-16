@@ -61,11 +61,11 @@ import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.glassfish.jersey.server.ServerProperties;
 import org.glassfish.jersey.servlet.ServletContainer;
-import org.onap.logging.filter.base.AuditLogServletFilter;
 import org.openecomp.sdc.fe.filters.CacheControlFilter;
 import org.openecomp.sdc.fe.filters.ContentSecurityPolicyHeaderFilter;
 import org.openecomp.sdc.fe.filters.DefaultUserIdFilter;
 import org.openecomp.sdc.fe.filters.GzipFilter;
+import org.openecomp.sdc.fe.filters.SdcAuditLogServletFilter;
 import org.openecomp.sdc.fe.listen.FEAppContextListener;
 import org.openecomp.sdc.fe.servlets.FeProxyServlet;
 import org.openecomp.sdc.fe.servlets.PortalServlet;
@@ -220,7 +220,7 @@ public final class FeServer {
 
         addFilter(context, "contentSecurityPolicyHeaderFilter", ContentSecurityPolicyHeaderFilter.class, "/*");
         addFilter(context, "defaultUserIdFilter", DefaultUserIdFilter.class, "/*");
-        addFilter(context, "AuditLogServletFilter", AuditLogServletFilter.class, "/*");
+        addFilter(context, "AuditLogServletFilter", SdcAuditLogServletFilter.class, "/*");
         addFilter(context, "gzipFilter", GzipFilter.class, "*.jsgz");
         addFilter(context, "cacheControlFilter", CacheControlFilter.class, "*.jsgz", "*.js", "*.css", "*.png", "*.woff", "*.woff2");
 

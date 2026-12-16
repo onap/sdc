@@ -11,6 +11,7 @@ import org.apache.http.protocol.HttpContext;
 import org.onap.logging.filter.base.AbstractMetricLogFilter;
 import org.onap.logging.ref.slf4j.ONAPLogConstants;
 import org.openecomp.sdc.common.log.elements.LogFieldsMdcHandler;
+import org.slf4j.MDC;
 
 public class ApacheClientLogRequestInterceptor extends AbstractMetricLogFilter<HttpRequest, HttpResponse, HttpMessage> implements
     HttpRequestInterceptor {
@@ -28,6 +29,13 @@ public class ApacheClientLogRequestInterceptor extends AbstractMetricLogFilter<H
     }
 
     @Override
+    protected void setupMDC(HttpRequest httpRequest) {
+        super.setupMDC(httpRequest);
+        if (MDC.get(ONAPLogConstants.MDCs.SERVICE_NAME) == null) {
+            MDC.put(ONAPLogConstants.MDCs.SERVICE_NAME, getServiceName(httpRequest));
+        }
+    }
+
     protected String getServiceName(HttpRequest httpRequest) {
         return URI.create(httpRequest.getRequestLine().getUri()).getPath();
     }
