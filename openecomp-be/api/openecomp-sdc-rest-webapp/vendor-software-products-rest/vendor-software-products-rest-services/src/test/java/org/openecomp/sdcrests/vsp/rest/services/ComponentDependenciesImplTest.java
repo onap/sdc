@@ -38,7 +38,7 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.ComponentRelationType
 import org.openecomp.sdcrests.vsp.rest.ComponentDependencies;
 import org.openecomp.sdcrests.wrappers.GenericCollectionWrapper;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;

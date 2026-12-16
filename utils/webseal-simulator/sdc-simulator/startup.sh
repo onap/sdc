@@ -17,8 +17,5 @@ JAVA_OPTIONS=" $JAVA_OPTIONS \
   -Djavax.net.ssl.trustStore=$JETTY_BASE/etc/org.onap.sdc.trust.jks \
   -Djavax.net.ssl.trustStorePassword=z+KEj;t+,KN^iimSiS89e#p0"
 
-cd $JETTY_HOME
-echo "etc/rewrite-root-to-sdc1.xml" >> $JETTY_HOME/start.d/rewrite.ini
-echo "jetty.httpConfig.sendServerVersion=false" >> $JETTY_HOME/start.d/start.ini
-
-java $JAVA_OPTIONS -jar "${JETTY_HOME}/start.jar"
+cd "$JETTY_BASE" || exit 1
+exec java $JAVA_OPTIONS -jar "$JETTY_HOME/start.jar"

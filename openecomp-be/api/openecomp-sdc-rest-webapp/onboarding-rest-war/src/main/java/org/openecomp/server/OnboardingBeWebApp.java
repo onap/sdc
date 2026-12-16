@@ -21,22 +21,27 @@
 package org.openecomp.server;
 
 import ch.qos.logback.classic.servlet.LogbackServletContextListener;
+import jakarta.servlet.Filter;
+import jakarta.servlet.Servlet;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.Filter;
-import javax.servlet.Servlet;
-import org.eclipse.jetty.security.ConstraintMapping;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlet.DefaultServlet;
+import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
+import org.eclipse.jetty.ee10.servlet.ResourceServlet;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlets.CrossOriginFilter;
+import org.eclipse.jetty.ee10.webapp.AbstractConfiguration;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+import org.eclipse.jetty.security.Constraint;
 import org.eclipse.jetty.server.SymlinkAllowedResourceAliasChecker;
-import org.eclipse.jetty.servlet.DefaultServlet;
-import org.eclipse.jetty.servlet.ErrorPageErrorHandler;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.servlets.CrossOriginFilter;
-import org.eclipse.jetty.util.security.Constraint;
-import org.eclipse.jetty.webapp.AbstractConfiguration;
-import org.eclipse.jetty.webapp.WebAppContext;
 import org.onap.config.impl.ConfigurationFilter;
 import org.onap.config.impl.ContextListener;
 import org.openecomp.sdc.be.togglz.TogglzConfiguration;
@@ -63,12 +68,10 @@ import org.togglz.servlet.TogglzFilter;
  */
 public final class OnboardingBeWebApp extends AbstractConfiguration {
 
-    /**
-     * Jetty serves the packaged API definitions through its default servlet.
-     */
-    private static final Map<String, String> WEBDEFAULT_DEFAULT_SERVLET = Map.of(
+    private static final Map<String, String> DOCS_SERVLET_INIT_PARAMETERS = Map.of(
         "acceptRanges", "true",
-        "dirAllowed", "true",
+        "dirAllowed", "false",
+        "pathInfoOnly", "false",
         "welcomeServlets", "false",
         "redirectWelcome", "false",
         "maxCacheSize", "256000000",
@@ -77,11 +80,15 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
         "etags", "false",
         "useFileMappedBuffer", "true");
 
+    public OnboardingBeWebApp() {
+        super(new Builder());
+    }
+
     @Override
     public void configure(WebAppContext context) {
         // Boot clears the alias checks of a WebAppContext; this is the one Jetty installs by default.
         context.addAliasCheck(new SymlinkAllowedResourceAliasChecker(context));
-        context.setInitParameter("org.eclipse.jetty.servlet.Default.dirAllowed", "false");
+        context.setInitParameter(DefaultServlet.CONTEXT_INIT + "dirAllowed", "false");
         context.setInitParameter("org.togglz.core.manager.TogglzConfig", TogglzConfiguration.class.getName());
         context.setWelcomeFiles(new String[]{"index.html", "index.htm", "index.jsp"});
         // Boot's own error handler would also render error pages for PUT and DELETE, which Jetty's leaves empty.
@@ -119,15 +126,15 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
     }
 
     private static void addServlets(ServletContextHandler context) {
-        ServletHolder defaultServlet = addServlet(context, "default", DefaultServlet.class, "/docs/*");
-        defaultServlet.setInitParameters(WEBDEFAULT_DEFAULT_SERVLET);
-        defaultServlet.setInitOrder(0);
+        ServletHolder docs = addServlet(context, "default", DocsServlet.class, "/docs/*");
+        docs.setInitParameters(DOCS_SERVLET_INIT_PARAMETERS);
+        docs.setInitParameter("allowAliases", "false");
+        docs.setInitOrder(0);
 
         addServlet(context, "TogglzConsoleServlet", TogglzConsoleServlet.class, "/togglz/*");
 
         ServletHolder mvc = addServlet(context, "dispatcherServlet", DispatcherServlet.class, "/*");
         mvc.setInitParameter("contextAttribute", WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE);
-        mvc.setInitParameter("throwExceptionIfNoHandlerFound", "true");
         mvc.setInitOrder(1);
     }
 
@@ -135,21 +142,15 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
      * TRACE refused with 403, as {@code webdefault.xml} declared it.
      */
     private static ConstraintSecurityHandler traceDisabled() {
-        Constraint forbidden = new Constraint();
-        forbidden.setName("Disable TRACE");
-        forbidden.setAuthenticate(true);
-        forbidden.setRoles(new String[0]);
         ConstraintMapping trace = new ConstraintMapping();
         trace.setPathSpec("/");
         trace.setMethod("TRACE");
-        trace.setConstraint(forbidden);
+        trace.setConstraint(Constraint.FORBIDDEN);
 
-        Constraint open = new Constraint();
-        open.setName("Enable everything but TRACE");
         ConstraintMapping everythingElse = new ConstraintMapping();
         everythingElse.setPathSpec("/");
         everythingElse.setMethodOmissions(new String[]{"TRACE"});
-        everythingElse.setConstraint(open);
+        everythingElse.setConstraint(Constraint.ALLOWED_ANY_TRANSPORT);
 
         ConstraintSecurityHandler security = new ConstraintSecurityHandler();
         security.setConstraintMappings(List.of(trace, everythingElse));
@@ -177,5 +178,19 @@ public final class OnboardingBeWebApp extends AbstractConfiguration {
         holder.setAsyncSupported(false);
         context.addServlet(holder, pathSpec);
         return holder;
+    }
+
+    public static final class DocsServlet extends ResourceServlet {
+
+        // Preserve the Jetty 9 default servlet's POST and OPTIONS behavior on the legacy docs mapping.
+        @Override
+        protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+            doGet(request, response);
+        }
+
+        @Override
+        protected void doOptions(HttpServletRequest request, HttpServletResponse response) {
+            response.setHeader("Allow", "GET,HEAD,POST,OPTIONS");
+        }
     }
 }

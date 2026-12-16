@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.common.KafkaException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,8 +36,6 @@ import org.openecomp.sdc.be.config.ConfigurationManager;
 import org.openecomp.sdc.common.impl.ExternalConfiguration;
 import org.openecomp.sdc.common.impl.FSConfigurationSource;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.SendResult;
-import org.springframework.util.concurrent.SettableListenableFuture;
 
 class DistributionNotificationPublisherTest {
 
@@ -51,24 +50,20 @@ class DistributionNotificationPublisherTest {
 
     @Test
     void ackedSendIsOkAndUsesTheFixedKey() {
-        SettableListenableFuture<SendResult<String, String>> f = new SettableListenableFuture<>();
-        f.set(null);
-        when(template.send(anyString(), anyString(), anyString())).thenReturn(f);
+        when(template.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
         assertEquals(PublishResult.OK, publisher.publish("T", new NotificationDataImpl(), 5));
         verify(template).send(eq("T"), eq("PartitionKey"), anyString());
     }
 
     @Test
     void brokerErrorIsFailed() {
-        SettableListenableFuture<SendResult<String, String>> f = new SettableListenableFuture<>();
-        f.setException(new KafkaException("down"));
-        when(template.send(anyString(), anyString(), anyString())).thenReturn(f);
+        when(template.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.failedFuture(new KafkaException("down")));
         assertEquals(PublishResult.FAILED, publisher.publish("T", new NotificationDataImpl(), 5));
     }
 
     @Test
     void noAckWithinTimeoutIsFailed() {
-        when(template.send(anyString(), anyString(), anyString())).thenReturn(new SettableListenableFuture<>());
+        when(template.send(anyString(), anyString(), anyString())).thenReturn(new CompletableFuture<>());
         assertEquals(PublishResult.FAILED, publisher.publish("T", new NotificationDataImpl(), 0));
     }
 

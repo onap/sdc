@@ -22,8 +22,8 @@
 package org.openecomp.sdcrests.vsp.rest.controllers;
 
 import java.util.Optional;
-import javax.ws.rs.core.Response;
-import javax.ws.rs.core.Response.Status;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
 import org.openecomp.sdc.common.util.ValidationUtils;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.VspUploadStatusDto;
 import org.openecomp.sdcrests.vsp.rest.OrchestrationTemplateCandidateUploadManagerController;

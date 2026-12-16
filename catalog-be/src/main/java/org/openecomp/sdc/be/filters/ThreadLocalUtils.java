@@ -22,7 +22,7 @@ package org.openecomp.sdc.be.filters;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 import org.onap.sdc.security.AuthenticationCookie;

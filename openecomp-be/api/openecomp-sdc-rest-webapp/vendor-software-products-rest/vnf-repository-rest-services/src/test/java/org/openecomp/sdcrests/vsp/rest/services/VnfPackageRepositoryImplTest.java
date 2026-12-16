@@ -47,8 +47,8 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import javax.net.ssl.SSLPeerUnverifiedException;
-import javax.ws.rs.core.Response;
-import org.apache.http.ssl.SSLContexts;
+import jakarta.ws.rs.core.Response;
+import org.apache.hc.core5.ssl.SSLContexts;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -128,6 +128,16 @@ public class VnfPackageRepositoryImplTest {
         Response response = repository.getVnfPackages(VSP, VERSION, USER);
         assertEquals(500, response.getStatus());
         verify(getRequestedFor(urlEqualTo(GET_PATH)));
+    }
+
+    @Test
+    public void listVnfsDoesNotRetryAnUnavailableRepository() {
+        wireMockRule.resetRequests();
+        stubFor(get(GET_PATH).willReturn(aResponse().withStatus(503)));
+        VnfPackageRepositoryImpl repository = new VnfPackageRepositoryImpl(config);
+
+        assertEquals(500, repository.getVnfPackages(VSP, VERSION, USER).getStatus());
+        verify(1, getRequestedFor(urlEqualTo(GET_PATH)));
     }
 
     @Test

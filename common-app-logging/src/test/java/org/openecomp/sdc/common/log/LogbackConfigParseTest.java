@@ -58,9 +58,6 @@ class LogbackConfigParseTest {
     private static final Pattern JANINO_IF = Pattern.compile("<if[\\s>]");
     private static final Pattern INCLUDED_FRAGMENT = Pattern.compile("<included[\\s>]");
     private static final Pattern IGNORED_POM_BLOCKS = Pattern.compile("(?s)<parent>.*?</parent>|<!--.*?-->");
-    // The sdc-fe logging config still uses SizeAndTimeBasedFNATP, which logback 1.5 keeps (deprecated);
-    // both warnings logback 1.2 emits for it point at SizeAndTimeBasedRollingPolicy.
-    private static final String KNOWN_DEPRECATION = "SizeAndTimeBasedRollingPolicy";
     private static final Pattern ARTIFACT_ID = Pattern.compile("<artifactId>\\s*([^<\\s]+)\\s*</artifactId>");
 
     @TempDir
@@ -136,7 +133,6 @@ class LogbackConfigParseTest {
 
             List<String> problems = ctx.getStatusManager().getCopyOfStatusList().stream()
                 .filter(s -> s.getLevel() >= Status.WARN)
-                .filter(s -> !(s.getLevel() == Status.WARN && s.getMessage().contains(KNOWN_DEPRECATION)))
                 .map(s -> s.getMessage() + (s.getThrowable() == null ? "" : " (" + s.getThrowable() + ")"))
                 .collect(Collectors.toList());
             assertThat(problems).as("WARN/ERROR statuses of %s", relativeFile).isEmpty();

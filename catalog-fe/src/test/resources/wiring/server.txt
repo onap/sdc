@@ -12,6 +12,6 @@ handler RewriteHandler
   handler GzipHandler min-gzip-size=1024 methods=[POST, GET] excluded-mime-types=[application/brotli, application/compress, application/gzip, application/java-archive, application/x-bzip2, application/x-gtar, application/x-rar-compressed, application/x-xz, application/zip, application/zstd, audio/basic, audio/midi, audio/mpeg, audio/x-aiff, audio/x-pn-realaudio, audio/x-wav, image/apng, image/avif, image/bmp, image/gif, image/ief, image/jpeg, image/jpeg2000, image/png, image/tiff, image/vnd.microsoft.icon, image/vnd.wap.wbmp, image/webp, image/x-cmu-raster, image/x-portable-anymap, image/x-portable-bitmap, image/x-portable-graymap, image/x-portable-pixmap, image/x-rgb, image/x-xbitmap, image/x-xpixmap, image/x-xwindowdump, image/xcf, text/event-stream, video/mp4, video/mpeg, video/quicktime, video/vnd.rn-realvideo, video/x-msvideo, video/x-sgi-movie, video/x.ms.asf, video/x.ms.asx]
     handler Sequence
       handler ContextHandlerCollection
-        handler CoreContextHandler /sdc1
-        handler CoreContextHandler /onboarding
+        handler ServletContextHandler /sdc1
+        handler ServletContextHandler /onboarding
       handler DefaultHandler show-contexts=false

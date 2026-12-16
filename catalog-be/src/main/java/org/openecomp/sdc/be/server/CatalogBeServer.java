@@ -22,11 +22,11 @@ package org.openecomp.sdc.be.server;
 
 import java.nio.file.Paths;
 import java.util.Properties;
-import javax.servlet.DispatcherType;
 import org.eclipse.jetty.http.HttpCompliance;
 import org.eclipse.jetty.rewrite.handler.RedirectPatternRule;
 import org.eclipse.jetty.rewrite.handler.RewriteHandler;
 import org.eclipse.jetty.server.Connector;
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.SecureRequestCustomizer;
@@ -34,7 +34,6 @@ import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.SslConnectionFactory;
 import org.eclipse.jetty.server.handler.DefaultHandler;
-import org.eclipse.jetty.server.handler.HandlerCollection;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
@@ -71,21 +70,22 @@ final class CatalogBeServer {
         httpConfig.setSendServerVersion(false);
         httpConfig.setSendDateHeader(false);
         httpConfig.setHeaderCacheSize(1024);
+        httpConfig.setRelativeRedirectAllowed(false);
         server.setConnectors(new Connector[]{httpConnector(server, httpConfig, properties), httpsConnector(server, httpConfig, properties)});
 
         DefaultHandler defaultHandler = new DefaultHandler();
         defaultHandler.setShowContexts(false);
         RewriteHandler rewrite = new RewriteHandler();
-        rewrite.setRewriteRequestURI(true);
-        rewrite.setRewritePathInfo(false);
-        rewrite.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ASYNC);
         rewrite.addRule(new RedirectPatternRule("", "/swagger-ui/index.html"));
-        rewrite.setHandler(new HandlerCollection(server.getHandler(), defaultHandler));
+        rewrite.setHandler(new Handler.Sequence(server.getHandler(), defaultHandler));
         server.setHandler(rewrite);
     }
 
     private static ServerConnector httpConnector(Server server, HttpConfiguration httpConfig, Properties properties) {
-        ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(httpConfig, HttpCompliance.RFC7230_LEGACY));
+        HttpConfiguration plainConfig = new HttpConfiguration(httpConfig);
+        plainConfig.setHttpCompliance(HttpCompliance.RFC7230.with("RFC7230_CASE_INSENSITIVE_METHOD",
+            HttpCompliance.Violation.CASE_INSENSITIVE_METHOD));
+        ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(plainConfig));
         connector.setHost(properties.getProperty("jetty.http.host"));
         connector.setPort(Integer.parseInt(properties.getProperty("jetty.http.port", "8080")));
         connector.setIdleTimeout(Long.parseLong(properties.getProperty("jetty.http.idleTimeout", "30000")));
@@ -108,9 +108,10 @@ final class CatalogBeServer {
         ssl.setNeedClientAuth(Boolean.parseBoolean(properties.getProperty("jetty.sslContext.needClientAuth", "false")));
 
         HttpConfiguration httpsConfig = new HttpConfiguration(httpConfig);
+        httpsConfig.setHttpCompliance(HttpCompliance.RFC7230);
         httpsConfig.addCustomizer(new SecureRequestCustomizer());
         ServerConnector connector = new ServerConnector(server, new SslConnectionFactory(ssl, "http/1.1"),
-            new HttpConnectionFactory(httpsConfig, HttpCompliance.RFC7230));
+            new HttpConnectionFactory(httpsConfig));
         connector.setHost(properties.getProperty("jetty.ssl.host"));
         connector.setPort(Integer.parseInt(properties.getProperty("jetty.ssl.port", "8443")));
         connector.setIdleTimeout(Long.parseLong(properties.getProperty("jetty.ssl.idleTimeout", "30000")));

@@ -39,7 +39,7 @@ filter-mapping org.onap.config.impl.ConfigurationFilter
   url-pattern /
 servlet TogglzConsoleServlet org.togglz.console.TogglzConsoleServlet
 servlet ViewStatusMessages ch.qos.logback.classic.ViewStatusMessagesServlet async-supported=true
-servlet default org.eclipse.jetty.servlet.DefaultServlet load-on-startup=0
+servlet default org.eclipse.jetty.ee10.servlet.DefaultServlet load-on-startup=0
   init-param acceptRanges = true
   init-param dirAllowed = true
   init-param etags = false
@@ -91,7 +91,7 @@ servlet-mapping jersey
 servlet-mapping jerseyDistribution
   url-pattern /sdc/*
 welcome-file swagger-ui/index.html
-protected-targets /WEB-INF /META-INF
+protected-targets /META-INF /WEB-INF
 alias-check SymlinkAllowedResourceAliasChecker
 error-handler ErrorPageErrorHandler
   error-page java.lang.RuntimeException -> /sdc2/rest/v1/catalog/handleException/

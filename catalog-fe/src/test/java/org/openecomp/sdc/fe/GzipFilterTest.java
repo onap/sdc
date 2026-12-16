@@ -23,7 +23,7 @@ package org.openecomp.sdc.fe;
 import org.junit.Test;
 import org.openecomp.sdc.fe.filters.GzipFilter;
 
-import javax.servlet.FilterConfig;
+import jakarta.servlet.FilterConfig;
 
 
 public class GzipFilterTest {

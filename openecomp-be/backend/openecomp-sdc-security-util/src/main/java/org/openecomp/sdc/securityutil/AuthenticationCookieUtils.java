@@ -20,7 +20,7 @@
 package org.openecomp.sdc.securityutil;
 
 import java.io.IOException;
-import javax.servlet.http.Cookie;
+import jakarta.servlet.http.Cookie;
 import org.openecomp.sdc.securityutil.filters.SessionValidationFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

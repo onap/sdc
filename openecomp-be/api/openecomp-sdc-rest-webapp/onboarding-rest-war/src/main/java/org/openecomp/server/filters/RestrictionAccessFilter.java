@@ -26,7 +26,7 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import javax.servlet.http.Cookie;
+import jakarta.servlet.http.Cookie;
 import org.onap.sdc.tosca.services.YamlUtil;
 import org.openecomp.sdc.logging.api.Logger;
 import org.openecomp.sdc.logging.api.LoggerFactory;

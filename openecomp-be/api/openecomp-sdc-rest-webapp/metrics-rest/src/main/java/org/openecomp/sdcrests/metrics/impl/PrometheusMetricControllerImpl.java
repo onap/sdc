@@ -21,7 +21,6 @@
 
 package org.openecomp.sdcrests.metrics.impl;
 
-import io.micrometer.core.instrument.binder.jetty.JettyConnectionMetrics;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
 import io.micrometer.core.instrument.binder.jvm.JvmCompilationMetrics;
 import io.micrometer.core.instrument.binder.jvm.JvmGcMetrics;
@@ -30,9 +29,9 @@ import io.micrometer.core.instrument.binder.jvm.JvmThreadMetrics;
 import io.micrometer.core.instrument.binder.system.FileDescriptorMetrics;
 import io.micrometer.core.instrument.binder.system.ProcessorMetrics;
 import io.micrometer.core.instrument.binder.system.UptimeMetrics;
-import io.micrometer.prometheus.PrometheusMeterRegistry;
-import io.prometheus.client.exporter.common.TextFormat;
-import javax.servlet.http.HttpServletResponse;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import io.prometheus.metrics.expositionformats.OpenMetricsTextFormatWriter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.openecomp.sdcrests.metrics.api.PrometheusMetricsController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,15 +59,19 @@ public class PrometheusMetricControllerImpl implements PrometheusMetricsControll
         new ProcessorMetrics().bindTo(prometheusMeterRegistry);
         new UptimeMetrics().bindTo(prometheusMeterRegistry);
         new FileDescriptorMetrics().bindTo(prometheusMeterRegistry);
-        new JettyConnectionMetrics(prometheusMeterRegistry);
     }
 
     @Override
     public String prometheusMetrics(final String acceptHeader, final HttpServletResponse response) {
-        if (MediaType.parseMediaTypes(acceptHeader).stream().allMatch(MediaType::isWildcardType)) {
+        var accepted = MediaType.parseMediaTypes(acceptHeader);
+        if (accepted.stream().allMatch(MediaType::isWildcardType)) {
             response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
         }
-        return prometheusMeterRegistry.scrape(TextFormat.chooseContentType(acceptHeader));
+        if (accepted.stream().anyMatch(mediaType -> mediaType.getType().equalsIgnoreCase("application")
+            && mediaType.getSubtype().equalsIgnoreCase("openmetrics-text"))) {
+            return prometheusMeterRegistry.scrape(OpenMetricsTextFormatWriter.CONTENT_TYPE);
+        }
+        return prometheusMeterRegistry.scrape();
     }
 
 }

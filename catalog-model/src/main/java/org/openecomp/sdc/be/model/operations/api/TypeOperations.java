@@ -20,7 +20,7 @@
 package org.openecomp.sdc.be.model.operations.api;
 
 import fj.data.Either;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import org.openecomp.sdc.be.datatypes.tosca.ToscaDataDefinition;
 
 public interface TypeOperations<T extends ToscaDataDefinition> {

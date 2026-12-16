@@ -23,7 +23,7 @@ JAVA_OPTIONS="$JAVA_OPTIONS \
 # The passwords of the image's etc/org.onap.sdc.p12 come before JAVA_OPTIONS, so a deployment's own take precedence.
 # resources/ holds base_template.yaml and .env; lib/ comes from the jar's manifest.
 cd $JETTY_BASE
-java $OTEL_OPTS \
+exec java $OTEL_OPTS \
      "-Djetty.sslContext.keyStorePassword=?(kP!Yur![*!Y5!E^f(ZKc31" \
      "-Djetty.sslContext.keyManagerPassword=?(kP!Yur![*!Y5!E^f(ZKc31" \
      "-Djetty.sslContext.trustStorePassword=z+KEj;t+,KN^iimSiS89e#p0" \

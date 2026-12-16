@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 
 import org.openecomp.sdc.logging.api.ContextData;

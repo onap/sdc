@@ -15,7 +15,7 @@
  */
 package org.openecomp.sdc.logging.servlet;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Tracks logging and tracing information through the processing of an HTTP request.

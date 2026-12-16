@@ -21,30 +21,33 @@
 package org.openecomp.server.http;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.File;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
+import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.CompletionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.servlet.FilterChain;
-import javax.servlet.MultipartConfigElement;
-import javax.servlet.ServletContext;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletRequestWrapper;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.Part;
-import javax.ws.rs.core.Response;
 import org.apache.james.mime4j.codec.Base64InputStream;
 import org.apache.james.mime4j.codec.DecodeMonitor;
 import org.apache.james.mime4j.codec.QuotedPrintableInputStream;
-import org.eclipse.jetty.server.MultiParts;
-import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.ee10.servlet.ServletContextRequest;
+import org.eclipse.jetty.ee10.servlet.ServletMultiPartFormData;
+import org.eclipse.jetty.http.MultiPartConfig;
+import org.eclipse.jetty.http.MultiPartFormData;
+import org.eclipse.jetty.io.content.InputStreamContentSource;
+import org.eclipse.jetty.util.Attributes;
 import org.openecomp.sdc.common.errors.DefaultExceptionMapper;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -52,7 +55,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class OnboardingMultipartFilter extends OncePerRequestFilter {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final MultipartConfigElement PART_CONFIG = new MultipartConfigElement("", -1, -1, 100 * 1024);
     // A multipart message can contain a root part and up to 50 attachments.
     private static final int MAX_PARTS = 51;
     private static final int BOUNDARY_SEARCH_LIMIT = 2048;
@@ -69,8 +71,7 @@ public class OnboardingMultipartFilter extends OncePerRequestFilter {
         }
 
         MediaType contentType = MediaType.parseMediaType(header);
-        Request jettyRequest = Request.getBaseRequest(request);
-        if (jettyRequest == null || !MediaType.MULTIPART_FORM_DATA.isCompatibleWith(contentType)) {
+        if (!MediaType.MULTIPART_FORM_DATA.isCompatibleWith(contentType)) {
             chain.doFilter(request, response);
             return;
         }
@@ -90,27 +91,57 @@ public class OnboardingMultipartFilter extends OncePerRequestFilter {
             }
             input = replay;
         }
-        File temporaryDirectory = (File) request.getServletContext().getAttribute(ServletContext.TEMPDIR);
-        int maxFormKeys = jettyRequest.getContext().getContextHandler().getMaxFormKeys();
+        ServletContextRequest jettyRequest = ServletContextRequest.getServletContextRequest(request);
+        Path temporaryDirectory = jettyRequest.getContext().getTempDirectory().toPath();
+        int maxFormKeys = jettyRequest.getServletContextHandler().getMaxFormKeys();
         int maxParts = maxFormKeys < 0 ? MAX_PARTS : Math.min(maxFormKeys, MAX_PARTS);
-        try (MultiParts parts = new MultiParts.MultiPartsHttpParser(input, header, PART_CONFIG, temporaryDirectory, jettyRequest, maxParts)) {
-            // Expose uploads through the Part API so parameter validation only sees the query string.
-            chain.doFilter(new HttpServletRequestWrapper(request) {
-                private List<Part> adaptedParts;
+        MultiPartConfig config = new MultiPartConfig.Builder().location(temporaryDirectory)
+            .maxParts(maxParts).maxSize(-1).maxPartSize(-1).maxMemoryPartSize(100 * 1024).build();
+        // Expose uploads through the Part API so parameter validation only sees the query string.
+        try (MultipartRequest multipart = new MultipartRequest(request, input, header, config)) {
+            chain.doFilter(multipart, response);
+        }
+    }
 
-                @Override
-                public Collection<Part> getParts() throws IOException {
-                    if (adaptedParts == null) {
-                        adaptedParts = adaptParts(parts.getParts());
-                    }
-                    return adaptedParts;
-                }
+    private static final class MultipartRequest extends HttpServletRequestWrapper implements AutoCloseable {
 
-                @Override
-                public Part getPart(String name) throws IOException {
-                    return getParts().stream().filter(part -> name.equals(part.getName())).findFirst().orElse(null);
+        private final InputStream input;
+        private final String contentType;
+        private final MultiPartConfig config;
+        private final Attributes attributes = new Attributes.Mapped();
+        private MultiPartFormData.Parts parsedParts;
+        private List<Part> adaptedParts;
+
+        private MultipartRequest(HttpServletRequest request, InputStream input, String contentType, MultiPartConfig config) {
+            super(request);
+            this.input = input;
+            this.contentType = contentType;
+            this.config = config;
+        }
+
+        @Override
+        public Collection<Part> getParts() throws IOException {
+            if (adaptedParts == null) {
+                try {
+                    parsedParts = MultiPartFormData.getParts(new InputStreamContentSource(input), attributes, contentType, config);
+                } catch (CompletionException exception) {
+                    throw new IOException("Unable to parse multipart upload", exception.getCause());
                 }
-            }, response);
+                adaptedParts = adaptParts(new ServletMultiPartFormData.Parts(config.getLocation(), parsedParts).getParts());
+            }
+            return adaptedParts;
+        }
+
+        @Override
+        public Part getPart(String name) throws IOException {
+            return getParts().stream().filter(part -> name.equals(part.getName())).findFirst().orElse(null);
+        }
+
+        @Override
+        public void close() {
+            if (parsedParts != null) {
+                parsedParts.close();
+            }
         }
     }
 

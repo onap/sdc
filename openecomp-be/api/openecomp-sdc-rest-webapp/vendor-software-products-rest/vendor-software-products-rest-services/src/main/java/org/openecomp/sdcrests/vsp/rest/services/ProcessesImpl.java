@@ -22,8 +22,8 @@
 package org.openecomp.sdcrests.vsp.rest.services;
 
 import javax.inject.Named;
-import javax.servlet.http.Part;
-import javax.ws.rs.core.Response;
+import jakarta.servlet.http.Part;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.ProcessRequestDto;
 import org.openecomp.sdcrests.vsp.rest.ComponentProcesses;
 import org.openecomp.sdcrests.vsp.rest.Processes;

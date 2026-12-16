@@ -19,7 +19,7 @@
  */
 package org.openecomp.sdc.common.errors;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

@@ -22,7 +22,7 @@ package org.openecomp.sdc.securityutil;
 
 import org.junit.Test;
 
-import javax.servlet.http.Cookie;
+import jakarta.servlet.http.Cookie;
 
 import java.io.IOException;
 import org.openecomp.sdc.securityutil.AuthenticationCookie;

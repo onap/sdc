@@ -21,8 +21,12 @@
 package org.openecomp.server;
 
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Properties;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.eclipse.jetty.http.HttpCompliance;
+import org.eclipse.jetty.rewrite.handler.RedirectRegexRule;
+import org.eclipse.jetty.rewrite.handler.RewriteHandler;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
@@ -33,10 +37,8 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.SslConnectionFactory;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.DefaultHandler;
-import org.eclipse.jetty.server.handler.HandlerCollection;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
-import org.eclipse.jetty.webapp.WebAppContext;
 import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
 import org.springframework.boot.web.server.MimeMappings;
 
@@ -72,6 +74,7 @@ final class OnboardingBeServer {
         httpConfig.setSendServerVersion(false);
         httpConfig.setSendDateHeader(false);
         httpConfig.setHeaderCacheSize(1024);
+        httpConfig.setRelativeRedirectAllowed(false);
         server.setConnectors(new Connector[]{httpConnector(server, httpConfig, properties), httpsConnector(server, httpConfig, properties)});
 
         WebAppContext apiDocs = new WebAppContext();
@@ -79,12 +82,22 @@ final class OnboardingBeServer {
         apiDocs.setDisplayName("api-docs");
         apiDocs.setWar(Paths.get("webapps/api-docs.war").toAbsolutePath().toString());
         ContextHandlerCollection contexts = new ContextHandlerCollection();
-        contexts.setHandlers(new Handler[]{server.getHandler(), apiDocs});
-        server.setHandler(new HandlerCollection(contexts, new DefaultHandler()));
+        contexts.setHandlers(List.of(server.getHandler(), apiDocs));
+        // Preserve the distribution's 302 for context roots requested without a trailing slash.
+        RedirectRegexRule contextRedirect = new RedirectRegexRule("/(onboarding-api|api-docs)", "/$1/");
+        contextRedirect.setMatchQuery(false);
+        contextRedirect.setAddQueries(true);
+        RewriteHandler rewrite = new RewriteHandler();
+        rewrite.addRule(contextRedirect);
+        rewrite.setHandler(new Handler.Sequence(contexts, new DefaultHandler()));
+        server.setHandler(rewrite);
     }
 
     private static ServerConnector httpConnector(Server server, HttpConfiguration httpConfig, Properties properties) {
-        ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(httpConfig, HttpCompliance.RFC7230_LEGACY));
+        HttpConfiguration plainConfig = new HttpConfiguration(httpConfig);
+        plainConfig.setHttpCompliance(HttpCompliance.RFC7230.with("RFC7230_CASE_INSENSITIVE_METHOD",
+            HttpCompliance.Violation.CASE_INSENSITIVE_METHOD));
+        ServerConnector connector = new ServerConnector(server, new HttpConnectionFactory(plainConfig));
         connector.setHost(properties.getProperty("jetty.http.host"));
         connector.setPort(Integer.parseInt(properties.getProperty("jetty.http.port", "8081")));
         connector.setIdleTimeout(Long.parseLong(properties.getProperty("jetty.http.idleTimeout", "30000")));
@@ -108,8 +121,9 @@ final class OnboardingBeServer {
 
         HttpConfiguration httpsConfig = new HttpConfiguration(httpConfig);
         httpsConfig.addCustomizer(new SecureRequestCustomizer());
+        httpsConfig.setHttpCompliance(HttpCompliance.RFC7230);
         ServerConnector connector = new ServerConnector(server, new SslConnectionFactory(ssl, "http/1.1"),
-            new HttpConnectionFactory(httpsConfig, HttpCompliance.RFC7230));
+            new HttpConnectionFactory(httpsConfig));
         connector.setHost(properties.getProperty("jetty.ssl.host"));
         connector.setPort(Integer.parseInt(properties.getProperty("jetty.ssl.port", "8445")));
         connector.setIdleTimeout(Long.parseLong(properties.getProperty("jetty.ssl.idleTimeout", "30000")));

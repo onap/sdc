@@ -30,4 +30,4 @@ USER 65534
 
 WORKDIR $JETTY_FOLDER
 
-ENTRYPOINT [ "sh", "-c", "${JETTY_BASE}/startup.sh"]
+ENTRYPOINT [ "sh", "-c", "exec \"${JETTY_BASE}/startup.sh\""]

@@ -39,7 +39,7 @@ import org.openecomp.sdcrests.vendorsoftwareproducts.types.DeploymentFlavorCreat
 import org.openecomp.sdcrests.vendorsoftwareproducts.types.DeploymentFlavorRequestDto;
 import org.openecomp.sdcrests.wrappers.GenericCollectionWrapper;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;

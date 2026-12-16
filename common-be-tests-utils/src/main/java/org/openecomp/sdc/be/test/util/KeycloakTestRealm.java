@@ -32,7 +32,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Duration;
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 import org.openecomp.sdc.be.config.Configuration.MultitenancyConfig;
 import org.openecomp.sdc.common.tenant.TenantContext;
 import org.openecomp.sdc.common.tenant.TenantTokenFilter;

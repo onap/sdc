@@ -22,7 +22,7 @@ package org.openecomp.sdcrests.health.rest.services;
 import java.util.Arrays;
 import java.util.Collection;
 import javax.inject.Named;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
 import org.openecomp.sdc.health.HealthCheckManager;
 import org.openecomp.sdc.health.HealthCheckManagerFactory;

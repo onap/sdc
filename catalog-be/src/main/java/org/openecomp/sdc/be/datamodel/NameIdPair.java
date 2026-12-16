@@ -19,6 +19,7 @@
  */
 package org.openecomp.sdc.be.datamodel;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Objects;
@@ -76,6 +77,7 @@ public class NameIdPair extends HashMap<String, Object> {
         put(OWNER_ID, ownerId);
     }
 
+    @Schema(hidden = true)
     public Set<NameIdPairWrapper> getWrappedData() {
         return (Set<NameIdPairWrapper>) super.get(OPTIONS);
     }

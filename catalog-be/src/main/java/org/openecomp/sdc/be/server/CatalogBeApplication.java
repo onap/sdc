@@ -20,11 +20,13 @@
 
 package org.openecomp.sdc.be.server;
 
+import java.util.Map;
 import org.openecomp.sdc.config.CatalogBeApplicationConfig;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.context.LifecycleAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
@@ -38,9 +40,9 @@ import org.springframework.context.annotation.Import;
  * and {@link CatalogBeWebApp}.
  */
 @SpringBootConfiguration
-// Only the web server is auto-configured: @EnableAutoConfiguration would also find Jackson, Gson, bean validation and
-// more on this classpath and add beans of its own to catalog-be's context.
-@ImportAutoConfiguration(ServletWebServerFactoryAutoConfiguration.class)
+// @EnableAutoConfiguration would also find Jackson, Gson, bean validation and more on this classpath
+// and add beans of its own to catalog-be's context.
+@ImportAutoConfiguration({ServletWebServerFactoryAutoConfiguration.class, LifecycleAutoConfiguration.class})
 @Import(CatalogBeApplicationConfig.class)
 public class CatalogBeApplication {
 
@@ -51,6 +53,7 @@ public class CatalogBeApplication {
         }
         SpringApplication application = new SpringApplication(CatalogBeApplication.class);
         application.setBannerMode(Banner.Mode.OFF);
+        application.setDefaultProperties(Map.of("spring.lifecycle.timeout-per-shutdown-phase", "20s"));
         // Plain Spring allows both and Boot does not. JanusGraphSpringConfig#janusGraphGenericDao replaces the scanned
         // bean of the same name, and beans such as DataTypeOperation and PropertyOperation depend on each other.
         application.setAllowBeanDefinitionOverriding(true);

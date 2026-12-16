@@ -13,7 +13,7 @@ filter SessionContextFilter org.openecomp.server.filters.OnboardingSessionContex
 filter TenantTokenFilter org.openecomp.server.filters.OnboardingTenantTokenFilter
 filter TogglzFilter org.togglz.servlet.TogglzFilter async-supported=true
 filter contentSecurityPolicyHeaderFilter org.openecomp.sdc.common.filters.ContentSecurityPolicyHeaderFilter async-supported=true
-filter cross-origin org.eclipse.jetty.servlets.CrossOriginFilter
+filter cross-origin org.eclipse.jetty.ee10.servlets.CrossOriginFilter
   init-param allowedHeaders = *
   init-param allowedMethods = *
   init-param allowedOrigins = *
@@ -54,19 +54,20 @@ filter-mapping org.onap.config.impl.ConfigurationFilter
 filter-mapping TogglzFilter
   url-pattern /*
 servlet TogglzConsoleServlet org.togglz.console.TogglzConsoleServlet
-servlet default org.eclipse.jetty.servlet.DefaultServlet load-on-startup=0
+servlet default org.openecomp.server.OnboardingBeWebApp$DocsServlet load-on-startup=0
   init-param acceptRanges = true
-  init-param dirAllowed = true
+  init-param allowAliases = false
+  init-param dirAllowed = false
   init-param etags = false
   init-param maxCacheSize = 256000000
   init-param maxCachedFileSize = 200000000
   init-param maxCachedFiles = 2048
+  init-param pathInfoOnly = false
   init-param redirectWelcome = false
   init-param useFileMappedBuffer = true
   init-param welcomeServlets = false
 servlet dispatcherServlet org.springframework.web.servlet.DispatcherServlet load-on-startup=1
   init-param contextAttribute = org.springframework.web.context.WebApplicationContext.ROOT
-  init-param throwExceptionIfNoHandlerFound = true
 servlet-mapping TogglzConsoleServlet
   url-pattern /togglz/*
 servlet-mapping default
@@ -76,7 +77,7 @@ servlet-mapping dispatcherServlet
 welcome-file index.html
 welcome-file index.htm
 welcome-file index.jsp
-protected-targets /WEB-INF /META-INF
+protected-targets /META-INF /WEB-INF
 alias-check SymlinkAllowedResourceAliasChecker
 error-handler ErrorPageErrorHandler
 constraint / TRACE forbidden

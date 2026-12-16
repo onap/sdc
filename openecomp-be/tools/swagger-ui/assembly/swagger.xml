@@ -36,6 +36,9 @@
         <fileSet>
             <directory>./target/api-docs</directory>
             <outputDirectory>/</outputDirectory>
+            <excludes>
+                <exclude>api-docs.war</exclude>
+            </excludes>
         </fileSet>
     </fileSets>
 </assembly>

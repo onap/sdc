@@ -1,11 +1,11 @@
 thread-pool min=10 max=200 idle-timeout=60000
-connector http/1.1 port=8080 idle-timeout=30000 compliance=RFC7230_LEGACY
-  send-server-version=false send-date-header=false header-cache-size=1024 secure-port=8443 customizers=[]
-connector ssl+http/1.1 port=8443 idle-timeout=30000 compliance=RFC7230
-  send-server-version=false send-date-header=false header-cache-size=1024 secure-port=8443 customizers=[SecureRequestCustomizer]
+connector http/1.1 port=8080 idle-timeout=30000 compliance=RFC7230_CASE_INSENSITIVE_METHOD[CASE_INSENSITIVE_METHOD]
+  send-server-version=false send-date-header=false header-cache-size=1024 secure-port=8443 relative-redirects=false customizers=[]
+connector ssl+http/1.1 port=8443 idle-timeout=30000 compliance=RFC7230[]
+  send-server-version=false send-date-header=false header-cache-size=1024 secure-port=8443 relative-redirects=false customizers=[SecureRequestCustomizer]
 handler RewriteHandler
-  rewrite-request-uri=true rewrite-path-info=false original-path-attribute=null
-  rule org.eclipse.jetty.rewrite.handler.RedirectPatternRule[HT][][302>/swagger-ui/index.html]
-  handler HandlerCollection
+  original-path-attribute=null
+  rule RedirectPatternRule[terminating=true][pattern=][redirect:302>/swagger-ui/index.html]
+  handler Sequence
     handler WebAppContext /
     handler DefaultHandler show-contexts=false

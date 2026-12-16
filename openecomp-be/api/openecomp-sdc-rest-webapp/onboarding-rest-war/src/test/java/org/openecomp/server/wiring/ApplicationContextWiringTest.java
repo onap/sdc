@@ -31,17 +31,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.micrometer.prometheus.PrometheusConfig;
-import io.micrometer.prometheus.PrometheusMeterRegistry;
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import javax.ws.rs.HttpMethod;
-import javax.ws.rs.Path;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 import org.openecomp.sdcrests.health.rest.services.HealthCheckImpl;
 import org.openecomp.sdcrests.metrics.impl.PrometheusMetricControllerImpl;
@@ -170,6 +170,10 @@ class ApplicationContextWiringTest {
                 .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("application/octet-stream"));
             mvc.perform(get(url).contextPath("/onboarding-api").accept("text/plain"))
                 .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/plain"));
+            String openMetrics = mvc.perform(get(url).contextPath("/onboarding-api").accept("application/openmetrics-text;version=1.0.0"))
+                .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("application/openmetrics-text"))
+                .andReturn().getResponse().getContentAsString();
+            assertTrue(openMetrics.endsWith("# EOF\n"));
         } finally {
             registry.close();
         }
@@ -178,8 +182,7 @@ class ApplicationContextWiringTest {
     @Test
     void unmappedResourcePreservesTheLegacyErrorResponse() throws Exception {
         try (GenericWebApplicationContext context = mvcContext()) {
-            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context)
-                .addDispatcherServletCustomizer(servlet -> servlet.setThrowExceptionIfNoHandlerFound(true)).build();
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
             String error = mvc.perform(get("/onboarding-api/missing").contextPath("/onboarding-api"))
                 .andExpect(status().isInternalServerError()).andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andReturn().getResponse().getContentAsString();

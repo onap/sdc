@@ -16,7 +16,6 @@
     <dependency>
       <groupId>jakarta.ws.rs</groupId>
       <artifactId>jakarta.ws.rs-api</artifactId>
-      <version>${ws.rs.version}</version>
       <scope>provided</scope>
     </dependency>
 
@@ -37,14 +36,12 @@
     <dependency>
       <groupId>ch.qos.logback</groupId>
       <artifactId>logback-core</artifactId>
-      <version>${logback.version}</version>
       <scope>compile</scope>
     </dependency>
 
     <dependency>
       <groupId>ch.qos.logback</groupId>
       <artifactId>logback-classic</artifactId>
-      <version>${logback.version}</version>
       <scope>compile</scope>
     </dependency>
 
@@ -107,8 +104,8 @@
           <artifactId>aspectjrt</artifactId>
         </exclusion>
         <exclusion>
-          <groupId>javax.xml.ws</groupId>
-          <artifactId>jaxws-api</artifactId>
+          <groupId>jakarta.xml.ws</groupId>
+          <artifactId>jakarta.xml.ws-api</artifactId>
         </exclusion>
         <exclusion>
           <groupId>org.powermock</groupId>

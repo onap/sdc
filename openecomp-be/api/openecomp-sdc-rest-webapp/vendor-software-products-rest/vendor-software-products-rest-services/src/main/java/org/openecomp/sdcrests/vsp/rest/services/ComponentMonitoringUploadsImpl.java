@@ -21,8 +21,8 @@ package org.openecomp.sdcrests.vsp.rest.services;
 
 import java.io.InputStream;
 import javax.inject.Named;
-import javax.servlet.http.Part;
-import javax.ws.rs.core.Response;
+import jakarta.servlet.http.Part;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.core.enrichment.types.MonitoringUploadType;
 import org.openecomp.core.validation.errors.ErrorMessagesFormatBuilder;
 import org.openecomp.sdc.common.errors.Messages;

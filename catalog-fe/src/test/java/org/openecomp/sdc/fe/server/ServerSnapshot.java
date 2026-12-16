@@ -29,18 +29,19 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.servlet.DispatcherType;
+import jakarta.servlet.DispatcherType;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
+import org.eclipse.jetty.ee10.servlet.FilterMapping;
+import org.eclipse.jetty.ee10.servlet.Holder;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.ServletMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.rewrite.handler.RewriteHandler;
 import org.eclipse.jetty.rewrite.handler.Rule;
-import org.eclipse.jetty.ee8.security.ConstraintMapping;
-import org.eclipse.jetty.ee8.security.ConstraintSecurityHandler;
-import org.eclipse.jetty.ee8.servlet.FilterHolder;
-import org.eclipse.jetty.ee8.servlet.FilterMapping;
-import org.eclipse.jetty.ee8.servlet.Holder;
-import org.eclipse.jetty.ee8.servlet.ServletContextHandler;
-import org.eclipse.jetty.ee8.servlet.ServletHandler;
-import org.eclipse.jetty.ee8.servlet.ServletHolder;
-import org.eclipse.jetty.ee8.servlet.ServletMapping;
+import org.eclipse.jetty.security.Constraint;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.HttpConfiguration;
@@ -149,7 +150,8 @@ final class ServerSnapshot {
         lines.add("error-handler " + context.getErrorHandler().getClass().getSimpleName());
         for (ConstraintMapping mapping : ((ConstraintSecurityHandler) context.getSecurityHandler()).getConstraintMappings()) {
             String methods = mapping.getMethod() != null ? mapping.getMethod() : "all but " + String.join(",", mapping.getMethodOmissions());
-            lines.add("constraint " + mapping.getPathSpec() + " " + methods + (mapping.getConstraint().isForbidden() ? " forbidden" : " open"));
+            boolean forbidden = mapping.getConstraint().getAuthorization() == Constraint.Authorization.FORBIDDEN;
+            lines.add("constraint " + mapping.getPathSpec() + " " + methods + (forbidden ? " forbidden" : " open"));
         }
         return join(lines);
     }

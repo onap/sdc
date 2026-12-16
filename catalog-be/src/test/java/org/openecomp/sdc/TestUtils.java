@@ -22,7 +22,7 @@ package org.openecomp.sdc;
 
 import org.apache.commons.io.IOUtils;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import java.io.InputStream;
 
 import static org.junit.Assert.assertArrayEquals;

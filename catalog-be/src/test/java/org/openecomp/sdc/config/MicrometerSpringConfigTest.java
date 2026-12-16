@@ -21,24 +21,27 @@
 
 package org.openecomp.sdc.config;
 
-import io.micrometer.prometheus.PrometheusMeterRegistry;
-import org.junit.Test;
-import org.openecomp.sdc.be.components.lifecycle.LifecycleBusinessLogic;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class MicrometerSpringConfigTest {
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import org.junit.jupiter.api.Test;
+import org.openecomp.sdc.be.servlets.PrometheusMetricsServlet;
 
-    private MicrometerSpringConfig createTestSubject() {
-        return new MicrometerSpringConfig();
-    }
+class MicrometerSpringConfigTest {
 
     @Test
-    public void testPrometheusRegistry() throws Exception {
-        MicrometerSpringConfig testSubject;
-        PrometheusMeterRegistry result;
-
-        // default test
-        testSubject = createTestSubject();
-        result = testSubject.prometheusRegistry();
+    void servesPrometheusTextUnlessOpenMetricsIsRequested() {
+        PrometheusMeterRegistry registry = new MicrometerSpringConfig().prometheusRegistry();
+        try {
+            PrometheusMetricsServlet servlet = new PrometheusMetricsServlet(registry);
+            assertThat(servlet.prometheus(null)).contains("jvm_threads_live_threads").doesNotContain("# EOF");
+            assertThat(servlet.prometheus("application/vnd.google.protobuf")).contains("jvm_threads_live_threads")
+                .doesNotContain("# EOF");
+            assertThat(servlet.prometheus("text/plain, application/openmetrics-text; version=1.0.0"))
+                .contains("jvm_threads_live_threads").endsWith("# EOF\n");
+        } finally {
+            registry.close();
+        }
     }
 
 }

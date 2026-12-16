@@ -8,7 +8,7 @@ import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_AUTHEN
 import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_INTERNAL_SERVER_ERR_CODE;
 import static org.openecomp.sdc.action.errors.ActionErrorConstants.ACTION_NOT_LOCKED_CODE;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 
 class ActionExceptionMapperTest {
