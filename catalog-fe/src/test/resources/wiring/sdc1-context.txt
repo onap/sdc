@@ -2,7 +2,7 @@ context-path /sdc1
 context-param org.eclipse.jetty.servlet.Default.dirAllowed = false
 listener org.openecomp.sdc.fe.listen.FEAppContextListener
 listener ch.qos.logback.classic.servlet.LogbackServletContextListener
-filter AuditLogServletFilter org.onap.logging.filter.base.AuditLogServletFilter async-supported=true
+filter AuditLogServletFilter org.openecomp.sdc.fe.filters.SdcAuditLogServletFilter async-supported=true
 filter cacheControlFilter org.openecomp.sdc.fe.filters.CacheControlFilter async-supported=true
 filter contentSecurityPolicyHeaderFilter org.openecomp.sdc.fe.filters.ContentSecurityPolicyHeaderFilter async-supported=true
 filter defaultUserIdFilter org.openecomp.sdc.fe.filters.DefaultUserIdFilter async-supported=true
