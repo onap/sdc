@@ -21,7 +21,6 @@ package org.openecomp.sdc.be.externalapi.servlet;
 
 import static org.openecomp.sdc.be.datatypes.enums.ComponentTypeEnum.RESOURCE;
 
-import com.jcabi.aspects.Loggable;
 import fj.data.Either;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -87,7 +86,6 @@ import org.springframework.stereotype.Controller;
  *
  * @author tgitelman
  */
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Path("/v1/catalog")
 @Tag(name = "SDCE-7 APIs")
 @Server(url = "/sdc")

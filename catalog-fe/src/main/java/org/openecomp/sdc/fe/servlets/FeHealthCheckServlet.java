@@ -21,7 +21,6 @@ package org.openecomp.sdc.fe.servlets;
 
 import static org.openecomp.sdc.common.api.Constants.HEALTH_CHECK_SERVICE_ATTR;
 
-import com.jcabi.aspects.Loggable;
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
 import javax.ws.rs.GET;
@@ -31,7 +30,6 @@ import javax.ws.rs.core.Response;
 import org.openecomp.sdc.common.servlets.BasicServlet;
 import org.openecomp.sdc.fe.impl.HealthCheckService;
 
-@Loggable(prepend = true, value = Loggable.TRACE, trim = false)
 @Path("/healthCheck")
 public class FeHealthCheckServlet extends BasicServlet {
 

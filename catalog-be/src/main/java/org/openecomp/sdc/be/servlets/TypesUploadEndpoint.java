@@ -20,7 +20,6 @@
 package org.openecomp.sdc.be.servlets;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.jcabi.aspects.Loggable;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -60,7 +59,6 @@ import org.springframework.stereotype.Controller;
 /**
  * Here new APIs for types upload written in an attempt to gradually servlet code
  */
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Path("/v1/catalog/uploadType")
 @Consumes(MediaType.MULTIPART_FORM_DATA)
 @Produces(MediaType.APPLICATION_JSON)

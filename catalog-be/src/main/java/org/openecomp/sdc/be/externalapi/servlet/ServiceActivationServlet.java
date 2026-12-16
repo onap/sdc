@@ -20,7 +20,6 @@
 package org.openecomp.sdc.be.externalapi.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jcabi.aspects.Loggable;
 import fj.data.Either;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -63,7 +62,6 @@ import org.springframework.stereotype.Controller;
  * Created by chaya on 10/17/2017.
  */
 @SuppressWarnings("ALL")
-@Loggable(prepend = true, value = Loggable.DEBUG, trim = false)
 @Path("/v1/catalog")
 @Tag(name = "SDCE-7 APIs")
 @Server(url = "/sdc")
