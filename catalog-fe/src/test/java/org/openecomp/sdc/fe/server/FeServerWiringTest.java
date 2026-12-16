@@ -21,6 +21,8 @@
 package org.openecomp.sdc.fe.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,10 +30,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
+import javax.servlet.Filter;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.onap.logging.ref.slf4j.ONAPLogConstants.MDCs;
 import org.openecomp.sdc.fe.wiring.WiringSnapshot;
+import org.slf4j.MDC;
 
 class FeServerWiringTest {
 
@@ -60,6 +67,20 @@ class FeServerWiringTest {
     @Test
     void catalogContextIsWiredAsSnapshotted() throws Exception {
         WiringSnapshot.assertMatches(ServerSnapshot.render(FeServer.catalogContext()), "sdc1-context.txt");
+    }
+
+    @Test
+    void catalogAuditFilterUsesClientIdWhenNoHigherPriorityPartnerHeaderIsPresent() throws Exception {
+        Filter filter = FeServer.catalogContext().getServletHandler().getFilter("AuditLogServletFilter")
+            .getHeldClass().getConstructor().newInstance();
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        when(request.getHeader("X-ClientID")).thenReturn("legacy-client");
+        when(request.getRequestURI()).thenReturn("/sdc1/test");
+        when(response.getStatus()).thenReturn(200);
+
+        filter.doFilter(request, response, (servletRequest, servletResponse) ->
+            assertEquals("legacy-client", MDC.get(MDCs.PARTNER_NAME)));
     }
 
     @Test

@@ -68,7 +68,7 @@ Modifications copyright (c) 2018-2019 Nokia
     <commons-beanutils>1.11.0</commons-beanutils>
     <commons.io.version>2.14.0</commons.io.version>
     <commons-configuration>2.10.1</commons-configuration>
-    <onap.logging.version>1.6.1</onap.logging.version>
+    <onap.logging.version>1.6.10</onap.logging.version>
     <apache-commons-text.version>1.10.0</apache-commons-text.version>
     <jaxb-api.version>2.3.1</jaxb-api.version>
     <io.vavr.version>0.9.0</io.vavr.version>
@@ -541,6 +541,11 @@ Modifications copyright (c) 2018-2019 Nokia
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-api</artifactId>
         <version>2.18.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.onap.logging-analytics</groupId>
+        <artifactId>logging-slf4j</artifactId>
+        <version>${onap.logging.version}</version>
       </dependency>
       <dependency>
         <groupId>org.slf4j</groupId>

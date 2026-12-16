@@ -43,6 +43,7 @@ import org.openecomp.sdc.be.impl.WebAppContextWrapper;
 import org.openecomp.sdc.common.api.Constants;
 import org.openecomp.sdc.common.log.api.ILogConfiguration;
 import org.openecomp.sdc.common.log.enums.Severity;
+import org.openecomp.sdc.common.log.utils.AuditPartnerHeaders;
 import org.openecomp.sdc.common.log.wrappers.Logger;
 import org.openecomp.sdc.common.util.ThreadLocalsHolder;
 import org.openecomp.sdc.exception.ResponseFormat;
@@ -56,6 +57,10 @@ public class BeServletFilter extends AuditLogContainerFilter {
     private static final Logger log = Logger.getLogger(BeServletFilter.class);
     @Context
     private HttpServletRequest sr;
+
+    public BeServletFilter() {
+        prioritizedPartnerHeadersNames = AuditPartnerHeaders.withClientIdFallback(prioritizedPartnerHeadersNames);
+    }
 
     @Override
     public void filter(ContainerRequestContext requestContext) {
