@@ -16,7 +16,7 @@
  */
 package org.openecomp.sdcrests.vendorsoftwareproducts.types;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;

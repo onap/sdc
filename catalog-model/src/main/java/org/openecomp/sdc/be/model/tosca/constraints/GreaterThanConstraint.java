@@ -19,7 +19,7 @@
  */
 package org.openecomp.sdc.be.model.tosca.constraints;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

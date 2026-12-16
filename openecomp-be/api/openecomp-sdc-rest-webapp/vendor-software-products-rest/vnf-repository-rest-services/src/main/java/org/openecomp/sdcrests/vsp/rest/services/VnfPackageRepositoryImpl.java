@@ -16,7 +16,7 @@
  */
 package org.openecomp.sdcrests.vsp.rest.services;
 
-import static javax.ws.rs.core.HttpHeaders.CONTENT_DISPOSITION;
+import static jakarta.ws.rs.core.HttpHeaders.CONTENT_DISPOSITION;
 import static org.openecomp.core.utilities.file.FileUtils.getFileExtension;
 import static org.openecomp.core.utilities.file.FileUtils.getNetworkPackageName;
 
@@ -29,9 +29,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import javax.inject.Named;
-import javax.ws.rs.core.Response;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.impl.client.HttpClients;
+import jakarta.ws.rs.core.Response;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.DefaultHttpRequestRetryStrategy;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
+import org.apache.hc.client5.http.ssl.HostnameVerificationPolicy;
+import org.apache.hc.client5.http.ssl.HttpsSupport;
+import org.apache.hc.core5.http.HttpResponse;
+import org.apache.hc.core5.http.protocol.HttpContext;
+import org.apache.hc.core5.util.TimeValue;
+import org.apache.hc.core5.util.Timeout;
 import org.onap.config.api.ConfigurationManager;
 import org.onap.config.api.JettySSLUtils;
 import org.openecomp.core.utilities.orchestration.OnboardingTypesEnum;
@@ -101,19 +111,36 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
 
     static RestTemplate createRestTemplate() {
         var requestConfig = RequestConfig.custom()
-            .setConnectTimeout(CONNECT_TIMEOUT_MS)
-            .setConnectionRequestTimeout(RESPONSE_TIMEOUT_MS)
-            .setSocketTimeout(RESPONSE_TIMEOUT_MS)
+            .setConnectionRequestTimeout(Timeout.ofMilliseconds(RESPONSE_TIMEOUT_MS))
+            .setResponseTimeout(Timeout.ofMilliseconds(RESPONSE_TIMEOUT_MS))
             .setRedirectsEnabled(false)
+            .setProtocolUpgradeEnabled(false)
             .build();
-        var client = HttpClients.custom().useSystemProperties().setDefaultRequestConfig(requestConfig);
+        var connectionManager = PoolingHttpClientConnectionManagerBuilder.create().useSystemProperties()
+            .setDefaultConnectionConfig(ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofMilliseconds(CONNECT_TIMEOUT_MS)).build());
         try {
-            client.setSSLContext(JettySSLUtils.getSslContext());
+            var tls = ClientTlsStrategyBuilder.create().useSystemProperties()
+                .setSslContext(JettySSLUtils.getSslContext())
+                .setHostnameVerifier(HttpsSupport.getDefaultHostnameVerifier());
+            tls.setHostnameVerificationPolicy(HostnameVerificationPolicy.CLIENT);
+            connectionManager.setTlsSocketStrategy(tls.buildClassic());
         } catch (IOException | GeneralSecurityException e) {
             LOGGER.error("Failed to initialize SSL context", e);
         }
 
-        var restTemplate = new RestTemplate(new HttpComponentsClientHttpRequestFactory(client.build()));
+        var client = HttpClients.custom().useSystemProperties()
+            .setConnectionManager(connectionManager.build())
+            .setDefaultRequestConfig(requestConfig)
+            .setRetryStrategy(new DefaultHttpRequestRetryStrategy(3, TimeValue.ZERO_MILLISECONDS) {
+                @Override
+                public boolean retryRequest(HttpResponse response, int executionCount, HttpContext context) {
+                    // The repository maps each remote response itself, including 429 and 503.
+                    return false;
+                }
+            })
+            .build();
+        var restTemplate = new RestTemplate(new HttpComponentsClientHttpRequestFactory(client));
         restTemplate.setErrorHandler(new DefaultResponseErrorHandler() {
             @Override
             public boolean hasError(ClientHttpResponse response) {
@@ -133,7 +160,7 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
         LOGGER.debug("Get VNF Packages from Repository: {}", vspId);
         final String getVnfPackageUri = config.getGetUri();
         ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(getVnfPackageUri);
-        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
+        if (remoteResponse.getStatusCode().value() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("querying VNF package metadata", getVnfPackageUri, remoteResponse);
         }
         LOGGER.debug("Response from VNF Repository: {}", remoteResponse);
@@ -145,7 +172,7 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
         LOGGER.debug("Import VNF Packages from Repository: {}", csarId);
         final String downloadPackageUri = String.format(config.getDownloadUri(), csarId);
         ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(downloadPackageUri);
-        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
+        if (remoteResponse.getStatusCode().value() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("downloading VNF package", downloadPackageUri, remoteResponse);
         }
         LOGGER.debug("Response from VNF Repository for download package is success. URI={}", downloadPackageUri);
@@ -178,7 +205,7 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
         LOGGER.debug("Download VNF package from repository: csarId={}", csarId);
         final String downloadPackageUri = String.format(config.getDownloadUri(), csarId);
         ResponseEntity<byte[]> remoteResponse = getRepositoryResponse(downloadPackageUri);
-        if (remoteResponse.getStatusCodeValue() != Response.Status.OK.getStatusCode()) {
+        if (remoteResponse.getStatusCode().value() != Response.Status.OK.getStatusCode()) {
             return handleUnexpectedStatus("downloading VNF package", downloadPackageUri, remoteResponse);
         }
         byte[] payload = readBytes(remoteResponse);
@@ -217,7 +244,7 @@ public class VnfPackageRepositoryImpl implements VnfPackageRepository {
     private static Response handleUnexpectedStatus(String action, String uri, ResponseEntity<byte[]> response) {
         ErrorCode error = new GeneralErrorBuilder().build();
         if (LOGGER.isErrorEnabled()) {
-            LOGGER.error("Unexpected response status while {}: URI={}, status={}, body={}", action, uri, response.getStatusCodeValue(),
+            LOGGER.error("Unexpected response status while {}: URI={}, status={}, body={}", action, uri, response.getStatusCode().value(),
                 readText(response), new CoreException(error));
         }
         return generateInternalServerError(error);

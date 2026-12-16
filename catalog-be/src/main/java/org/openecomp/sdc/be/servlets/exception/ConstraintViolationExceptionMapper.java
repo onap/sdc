@@ -19,14 +19,14 @@
  */
 package org.openecomp.sdc.be.servlets.exception;
 
-import static javax.ws.rs.core.Response.Status.BAD_REQUEST;
+import static jakarta.ws.rs.core.Response.Status.BAD_REQUEST;
 
 import java.util.Set;
-import javax.validation.ConstraintViolation;
-import javax.validation.ConstraintViolationException;
-import javax.ws.rs.core.Response;
-import javax.ws.rs.ext.ExceptionMapper;
-import javax.ws.rs.ext.Provider;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.ext.ExceptionMapper;
+import jakarta.ws.rs.ext.Provider;
 import org.openecomp.sdc.be.config.ErrorInfo;
 import org.springframework.stereotype.Component;
 
@@ -39,7 +39,9 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
         Set<ConstraintViolation<?>> constraintViolations = exception.getConstraintViolations();
         ErrorInfo error = new ErrorInfo();
         error.setCode(500);
-        error.setMessage(constraintViolations.toString());
+        // Keep the standard message template keys exposed by the validation error response.
+        error.setMessage(constraintViolations.toString().replace(
+            "messageTemplate='{jakarta.validation.constraints.", "messageTemplate='{javax.validation.constraints."));
         return Response.status(BAD_REQUEST).entity(error).build();
     }
 }

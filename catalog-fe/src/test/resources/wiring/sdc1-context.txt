@@ -1,5 +1,6 @@
 context-path /sdc1
 context-param org.eclipse.jetty.servlet.Default.dirAllowed = false
+listener org.eclipse.jetty.util.resource.ResourceFactory$2
 listener org.openecomp.sdc.fe.listen.FEAppContextListener
 listener ch.qos.logback.classic.servlet.LogbackServletContextListener
 filter AuditLogServletFilter org.openecomp.sdc.fe.filters.SdcAuditLogServletFilter async-supported=true
@@ -30,7 +31,7 @@ filter-mapping cacheControlFilter
 servlet FeProxy org.openecomp.sdc.fe.servlets.FeProxyServlet load-on-startup=1 async-supported=true
 servlet Portal org.openecomp.sdc.fe.servlets.PortalServlet async-supported=true
 servlet ViewStatusMessages ch.qos.logback.classic.ViewStatusMessagesServlet async-supported=true
-servlet default org.eclipse.jetty.ee8.servlet.DefaultServlet load-on-startup=0
+servlet default org.eclipse.jetty.ee10.servlet.DefaultServlet load-on-startup=0
   init-param acceptRanges = true
   init-param dirAllowed = true
   init-param etags = false

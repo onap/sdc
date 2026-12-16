@@ -20,6 +20,7 @@
 
 package org.openecomp.server;
 
+import java.util.Map;
 import org.openecomp.sdc.common.session.SessionContextProviderFactory;
 import org.openecomp.server.configuration.OnboardingApplicationConfig;
 import org.openecomp.server.configuration.OnboardingMvcConfiguration;
@@ -27,6 +28,7 @@ import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.context.LifecycleAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.web.embedded.jetty.JettyServletWebServerFactory;
@@ -39,9 +41,8 @@ import org.springframework.context.annotation.Import;
  * {@link OnboardingBeServer} and {@link OnboardingBeWebApp}.
  */
 @SpringBootConfiguration
-// Only the web server is auto-configured: @EnableAutoConfiguration would also find Jackson, bean validation and more
-// on this classpath and add beans of its own to onboarding-be's context.
-@ImportAutoConfiguration(ServletWebServerFactoryAutoConfiguration.class)
+// Import the web server and shutdown lifecycle without adding unrelated auto-configured beans to the application context.
+@ImportAutoConfiguration({ServletWebServerFactoryAutoConfiguration.class, LifecycleAutoConfiguration.class})
 @Import({OnboardingApplicationConfig.class, OnboardingMvcConfiguration.class})
 public class OnboardingBeApplication {
 
@@ -54,6 +55,7 @@ public class OnboardingBeApplication {
         SessionContextProviderFactory.getInstance().createInterface().create("onboarding", "dox");
         SpringApplication application = new SpringApplication(OnboardingBeApplication.class);
         application.setBannerMode(Banner.Mode.OFF);
+        application.setDefaultProperties(Map.of("spring.lifecycle.timeout-per-shutdown-phase", "20s"));
         // Plain Spring allows both and Boot does not. OnboardingApplicationConfig replaces scanned prototypes such as
         // healthCheck with singletons of the same name.
         application.setAllowBeanDefinitionOverriding(true);

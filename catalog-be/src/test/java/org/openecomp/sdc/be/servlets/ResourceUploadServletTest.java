@@ -37,12 +37,12 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.Optional;
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.eclipse.jetty.http.HttpStatus;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -329,7 +329,8 @@ class ResourceUploadServletTest extends JerseyTest {
         final Response response = target().path(bulkImportPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(multipartEntity, MediaType.MULTIPART_FORM_DATA), Response.class);
-        assertSingleViolation(response, "bulkImport.nodeTypeMetadata", "must not be null");
+        assertSingleViolation(response, "bulkImport.nodeTypeMetadata", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(resourceImportManager);
     }
 
@@ -341,7 +342,8 @@ class ResourceUploadServletTest extends JerseyTest {
         final Response response = target().path(bulkImportPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(multipartEntity, MediaType.MULTIPART_FORM_DATA), Response.class);
-        assertSingleViolation(response, "bulkImport.nodeTypesYamlInputStream", "must not be null");
+        assertSingleViolation(response, "bulkImport.nodeTypesYamlInputStream", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(resourceImportManager);
     }
 

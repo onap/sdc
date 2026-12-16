@@ -273,7 +273,7 @@ policyVersionUpdater : org.openecomp.sdc.be.components.impl.policy.PolicyVersion
 privateKeyReaderImpl : org.openecomp.sdc.be.csar.security.PrivateKeyReaderImpl
 productBusinessLogic : org.openecomp.sdc.be.components.impl.ProductBusinessLogic
 prometheusMetricsServlet : org.openecomp.sdc.be.servlets.PrometheusMetricsServlet
-prometheusRegistry : org.openecomp.sdc.config.MicrometerSpringConfig#prometheusRegistry -> io.micrometer.prometheus.PrometheusMeterRegistry destroy-method=(inferred)
+prometheusRegistry : org.openecomp.sdc.config.MicrometerSpringConfig#prometheusRegistry -> io.micrometer.prometheusmetrics.PrometheusMeterRegistry destroy-method=(inferred)
 property-operation : org.openecomp.sdc.be.model.operations.impl.PropertyOperation
 propertyBusinessLogic : org.openecomp.sdc.be.components.impl.PropertyBusinessLogic
 propertyConstraintExceptionMapper : org.openecomp.sdc.be.servlets.exception.PropertyConstraintExceptionMapper

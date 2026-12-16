@@ -21,7 +21,7 @@
 package org.openecomp.server.http;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.sdc.action.errors.ActionException;
 import org.openecomp.sdc.action.errors.ActionExceptionMapper;
 import org.openecomp.sdc.common.errors.DefaultExceptionMapper;

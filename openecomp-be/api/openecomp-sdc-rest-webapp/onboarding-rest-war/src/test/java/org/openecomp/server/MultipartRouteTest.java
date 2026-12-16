@@ -53,18 +53,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import javax.servlet.DispatcherType;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.eclipse.jetty.server.LocalConnector;
 import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.webapp.WebAppContext;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.openecomp.core.enrichment.types.MonitoringUploadType;
@@ -106,6 +106,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.accept.ContentNegotiationManager;
 import org.springframework.web.multipart.support.StandardServletMultipartResolver;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class MultipartRouteTest {
 
@@ -494,6 +495,13 @@ class MultipartRouteTest {
     private MockMvc mvc(Object... handlers) {
         var converter = new MappingJackson2HttpMessageConverter();
         return MockMvcBuilders.standaloneSetup(handlers)
+            .setCustomHandlerMapping(() -> new RequestMappingHandlerMapping() {
+                @Override
+                protected boolean isHandler(Class<?> beanType) {
+                    // The production dispatcher explicitly registers these services even without @Controller.
+                    return true;
+                }
+            })
             .setControllerAdvice(new OnboardingExceptionHandler(), new OnboardingMultipartBodyAdvice())
             .setCustomReturnValueHandlers(new OnboardingResponseHandler(List.of(converter), new ContentNegotiationManager()))
             .build();

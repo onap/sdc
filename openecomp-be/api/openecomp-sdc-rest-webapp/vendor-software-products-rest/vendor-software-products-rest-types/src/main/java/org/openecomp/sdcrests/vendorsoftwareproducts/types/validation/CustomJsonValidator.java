@@ -19,8 +19,8 @@
  */
 package org.openecomp.sdcrests.vendorsoftwareproducts.types.validation;
 
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import org.openecomp.core.utilities.json.JsonUtil;
 
 public class CustomJsonValidator implements ConstraintValidator<IsValidJson, String> {

@@ -60,12 +60,11 @@
     <dependency>
       <groupId>jakarta.ws.rs</groupId>
       <artifactId>jakarta.ws.rs-api</artifactId>
-      <version>${ws.rs.version}</version>
     </dependency>
     <!-- Swagger -->
     <dependency>
       <groupId>io.swagger.core.v3</groupId>
-      <artifactId>swagger-core</artifactId>
+      <artifactId>swagger-core-jakarta</artifactId>
       <version>${swagger.version}</version>
       <scope>compile</scope>
       <exclusions>
@@ -83,7 +82,6 @@
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-common</artifactId>
-      <version>${jersey-bom.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

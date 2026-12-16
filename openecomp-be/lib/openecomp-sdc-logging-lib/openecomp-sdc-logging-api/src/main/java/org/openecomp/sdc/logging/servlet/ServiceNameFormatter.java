@@ -15,7 +15,7 @@
  */
 package org.openecomp.sdc.logging.servlet;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Formats a service name based on HTTP method and request URI.

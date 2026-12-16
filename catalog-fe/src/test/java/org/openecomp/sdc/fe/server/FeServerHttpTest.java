@@ -52,9 +52,9 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import javax.servlet.ServletContext;
-import javax.ws.rs.core.Response;
-import org.eclipse.jetty.ee8.nested.ContextHandler.CoreContextHandler;
+import jakarta.servlet.ServletContext;
+import jakarta.ws.rs.core.Response;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.AfterAll;
@@ -237,9 +237,9 @@ class FeServerHttpTest {
 
     @Test
     void healthCheckCreatesNoSession() throws IOException {
-        ServletContext context = server.getDescendants(CoreContextHandler.class).stream()
+        ServletContext context = server.getDescendants(ServletContextHandler.class).stream()
             .filter(handler -> "/sdc1".equals(handler.getContextPath()))
-            .findFirst().orElseThrow().getContextHandler().getServletContext();
+            .findFirst().orElseThrow().getServletContext();
         HealthCheckService healthCheck = mock(HealthCheckService.class);
         when(healthCheck.getFeHealth()).thenReturn(Response.ok(HEALTH).build());
         Object previous = context.getAttribute(HEALTH_CHECK_SERVICE_ATTR);

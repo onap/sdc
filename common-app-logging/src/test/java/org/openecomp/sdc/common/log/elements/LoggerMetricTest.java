@@ -13,7 +13,7 @@ import org.openecomp.sdc.common.log.utils.LoggingThreadLocalsHolder;
 import org.slf4j.Logger;
 import org.slf4j.MDC;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.UUID;

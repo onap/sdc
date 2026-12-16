@@ -24,10 +24,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.openecomp.sdc.be.servlets.ConstraintViolationResponseAssert.assertSingleViolation;
 
 import java.io.IOException;
-import javax.servlet.http.HttpServletRequest;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.client.ClientConfig;
 import org.glassfish.jersey.media.multipart.FormDataMultiPart;
@@ -99,7 +99,8 @@ class ServiceServletImportToscaModelTest extends JerseyTest {
         final Response response = target("/v1/catalog/services/serviceId/toscaModel").request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, "cs0008")
             .put(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "importToscaModel.fileToUpload", "must not be null");
+        assertSingleViolation(response, "importToscaModel.fileToUpload", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(request, servletUtils, serviceBusinessLogic);
     }
 }

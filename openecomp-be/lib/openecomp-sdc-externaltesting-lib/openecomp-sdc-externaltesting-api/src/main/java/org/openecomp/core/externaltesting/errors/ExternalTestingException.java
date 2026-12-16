@@ -18,7 +18,6 @@ package org.openecomp.core.externaltesting.errors;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.apache.commons.lang3.builder.ToStringBuilder;
 
 @Data
 @EqualsAndHashCode(callSuper = false)
@@ -42,10 +41,5 @@ public class ExternalTestingException extends RuntimeException {
         this.messageCode = messageCode;
         this.httpStatus = httpStatus;
         this.detail = detail;
-    }
-
-    @Override
-    public String toString() {
-        return ToStringBuilder.reflectionToString(this);
     }
 }

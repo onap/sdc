@@ -20,7 +20,7 @@
 package org.openecomp.sdc.be.model.tosca.constraints;
 
 import java.util.regex.Pattern;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

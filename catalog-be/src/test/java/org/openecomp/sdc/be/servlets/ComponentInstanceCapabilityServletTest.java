@@ -33,9 +33,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fj.data.Either;
 import java.io.IOException;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -218,7 +218,8 @@ class ComponentInstanceCapabilityServletTest extends JerseySpringBaseTest {
             .request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, userId)
             .put(Entity.entity(parseToJson(updateModel), MediaType.APPLICATION_JSON));
-        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.name", "must not be null");
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.name", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(componentInstanceBusinessLogicMock);
     }
 
@@ -233,7 +234,8 @@ class ComponentInstanceCapabilityServletTest extends JerseySpringBaseTest {
             .request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, userId)
             .put(Entity.entity(parseToJson(updateModel), MediaType.APPLICATION_JSON));
-        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.type", "size must be between 1 and 2147483647");
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel.type", "size must be between 1 and 2147483647",
+            "{javax.validation.constraints.Size.message}");
         verifyNoInteractions(componentInstanceBusinessLogicMock);
     }
 
@@ -246,7 +248,8 @@ class ComponentInstanceCapabilityServletTest extends JerseySpringBaseTest {
             .request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, userId)
             .put(Entity.entity("", MediaType.APPLICATION_JSON));
-        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel", "must not be null");
+        assertSingleViolation(response, "updateInstanceRequirement.capabilityUpdateModel", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(componentInstanceBusinessLogicMock);
     }
 

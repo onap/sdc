@@ -20,7 +20,7 @@
 package org.openecomp.sdcrests.conflict.rest.services;
 
 import javax.inject.Named;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.conflicts.types.Conflict;
 import org.openecomp.conflicts.types.ConflictResolution;
 import org.openecomp.conflicts.types.ItemVersionConflict;

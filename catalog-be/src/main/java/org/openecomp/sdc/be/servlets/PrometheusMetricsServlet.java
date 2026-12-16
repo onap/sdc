@@ -21,7 +21,6 @@
 
 package org.openecomp.sdc.be.servlets;
 
-import io.micrometer.core.instrument.binder.jetty.JettyConnectionMetrics;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
 import io.micrometer.core.instrument.binder.jvm.JvmCompilationMetrics;
 import io.micrometer.core.instrument.binder.jvm.JvmGcMetrics;
@@ -30,15 +29,16 @@ import io.micrometer.core.instrument.binder.jvm.JvmThreadMetrics;
 import io.micrometer.core.instrument.binder.system.FileDescriptorMetrics;
 import io.micrometer.core.instrument.binder.system.ProcessorMetrics;
 import io.micrometer.core.instrument.binder.system.UptimeMetrics;
-import io.micrometer.prometheus.PrometheusMeterRegistry;
-import io.prometheus.client.exporter.common.TextFormat;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import io.prometheus.metrics.expositionformats.OpenMetricsTextFormatWriter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.servers.Server;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import javax.ws.rs.GET;
-import javax.ws.rs.HeaderParam;
-import javax.ws.rs.Path;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.Path;
+import java.util.Arrays;
 import org.openecomp.sdc.common.api.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,7 +68,6 @@ public class PrometheusMetricsServlet {
         new ProcessorMetrics().bindTo(prometheusRegistry);
         new UptimeMetrics().bindTo(prometheusRegistry);
         new FileDescriptorMetrics().bindTo(prometheusRegistry);
-        new JettyConnectionMetrics(prometheusRegistry);
     }
 
     @GET
@@ -77,7 +76,12 @@ public class PrometheusMetricsServlet {
     public String prometheus(
         @Parameter(description = "The Accept header to determine the output content type")
         @HeaderParam(value = Constants.ACCEPT_HEADER) String acceptHeader) {
-        return prometheusRegistry.scrape(TextFormat.chooseContentType(acceptHeader));
+        if (acceptHeader != null && Arrays.stream(acceptHeader.split(","))
+            .map(mediaType -> mediaType.split(";", 2)[0].trim())
+            .anyMatch("application/openmetrics-text"::equals)) {
+            return prometheusRegistry.scrape(OpenMetricsTextFormatWriter.CONTENT_TYPE);
+        }
+        return prometheusRegistry.scrape();
     }
 
 }

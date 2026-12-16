@@ -15,7 +15,7 @@
  */
 package org.openecomp.sdcrests.vendorsoftwareproducts.types;
 
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.hibernate.validator.constraints.NotBlank;
 

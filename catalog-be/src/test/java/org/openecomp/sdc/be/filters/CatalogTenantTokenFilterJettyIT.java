@@ -22,6 +22,11 @@ package org.openecomp.sdc.be.filters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,15 +34,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
-import javax.servlet.DispatcherType;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ import org.openecomp.sdc.common.impl.FSConfigurationSource;
 import org.openecomp.sdc.common.tenant.TenantContext;
 
 /**
- * Proves that {@code WWW-Authenticate} survives Jetty 9.4's {@code HttpServletResponse#sendError}, which
+ * Proves that {@code WWW-Authenticate} survives Jetty's {@code HttpServletResponse#sendError}, which
  * {@link org.openecomp.sdc.common.tenant.TenantTokenFilter} relies on and neither {@link TenantTokenFilterIT}
  * (Spring {@code MockHttpServletResponse}) nor {@link CatalogTenantTokenFilterWiringTest} (web.xml only) exercises.
  */
@@ -70,11 +70,9 @@ class CatalogTenantTokenFilterJettyIT {
         configurationManager.setConfiguration(configuration);
         ExternalConfiguration.setAppName("catalog-be");
 
-        // ServletHandler, not ServletContextHandler: catalog-be's pom deliberately excludes jetty-security from
-        // jetty-servlet, and ServletContextHandler's constructor loads ConstraintSecurityHandler unconditionally.
-        ServletHandler handler = new ServletHandler();
-        handler.addFilterWithMapping(CatalogTenantTokenFilter.class, "/*", EnumSet.of(DispatcherType.REQUEST));
-        handler.addServletWithMapping(new ServletHolder(new TenantsServlet()), "/*");
+        ServletContextHandler handler = new ServletContextHandler("/");
+        handler.addFilter(CatalogTenantTokenFilter.class, "/*", EnumSet.of(DispatcherType.REQUEST));
+        handler.addServlet(new ServletHolder(new TenantsServlet()), "/*");
 
         server = new Server(0);
         server.setHandler(handler);

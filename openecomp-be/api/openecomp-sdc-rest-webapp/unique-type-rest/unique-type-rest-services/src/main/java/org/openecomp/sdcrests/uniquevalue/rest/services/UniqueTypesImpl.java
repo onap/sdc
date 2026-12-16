@@ -18,7 +18,7 @@
  */
 package org.openecomp.sdcrests.uniquevalue.rest.services;
 
-import static javax.ws.rs.core.Response.Status.NOT_FOUND;
+import static jakarta.ws.rs.core.Response.Status.NOT_FOUND;
 
 import com.google.common.annotations.VisibleForTesting;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.ServiceLoader;
 import javax.inject.Named;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import org.openecomp.core.dao.UniqueValueDaoFactory;
 import org.openecomp.core.util.UniqueValueUtil;
 import org.openecomp.sdc.common.errors.ErrorCategory;

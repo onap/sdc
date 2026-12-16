@@ -24,8 +24,8 @@ import com.google.gson.GsonBuilder;
 import fj.data.Either;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import javax.servlet.ServletInputStream;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
 
 public class HttpUtil {
 

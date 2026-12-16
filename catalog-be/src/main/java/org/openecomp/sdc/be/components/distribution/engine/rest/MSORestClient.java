@@ -24,7 +24,6 @@ import com.google.gson.Gson;
 import java.util.Properties;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
-import org.eclipse.jetty.util.URIUtil;
 import org.openecomp.sdc.be.components.distribution.engine.DistributionStatusNotificationEnum;
 import org.openecomp.sdc.be.config.ConfigurationManager;
 import org.openecomp.sdc.common.http.client.api.HttpExecuteException;
@@ -86,7 +85,7 @@ public class MSORestClient {
     private String buildMsoDistributionUrl(String distributionId) {
         String msoBaseUrl = serviceConfig.getHttpRequestConfig().getServerRootUrl();
         String distributionsPath = serviceConfig.getHttpRequestConfig().getResourceNamespaces().get(DISTRIBUTIONS_RESOURCE_CONFIG_PARAM);
-        String distributionsApiPath = distributionsPath + URIUtil.SLASH + distributionId;
+        String distributionsApiPath = distributionsPath + "/" + distributionId;
         return msoBaseUrl + distributionsApiPath;
     }
 }

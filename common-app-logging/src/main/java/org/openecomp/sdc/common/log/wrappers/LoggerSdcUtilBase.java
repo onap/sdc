@@ -19,7 +19,7 @@ import static java.net.HttpURLConnection.HTTP_UNSUPPORTED_TYPE;
 
 import java.util.List;
 import java.util.StringTokenizer;
-import javax.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerRequestContext;
 import org.apache.commons.lang3.StringUtils;
 import org.openecomp.sdc.common.log.enums.EcompLoggerErrorCode;
 import org.slf4j.Logger;

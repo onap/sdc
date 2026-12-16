@@ -28,21 +28,21 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import javax.servlet.DispatcherType;
-import javax.servlet.Filter;
-import javax.servlet.Servlet;
-import org.eclipse.jetty.ee8.nested.ServletConstraint;
-import org.eclipse.jetty.ee8.security.ConstraintMapping;
-import org.eclipse.jetty.ee8.security.ConstraintSecurityHandler;
-import org.eclipse.jetty.ee8.servlet.DefaultServlet;
-import org.eclipse.jetty.ee8.servlet.ErrorPageErrorHandler;
-import org.eclipse.jetty.ee8.servlet.FilterHolder;
-import org.eclipse.jetty.ee8.servlet.ServletContextHandler;
-import org.eclipse.jetty.ee8.servlet.ServletHolder;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.Filter;
+import jakarta.servlet.Servlet;
+import org.eclipse.jetty.ee10.servlet.DefaultServlet;
+import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.http.HttpCompliance;
 import org.eclipse.jetty.rewrite.handler.RedirectPatternRule;
 import org.eclipse.jetty.rewrite.handler.RedirectRegexRule;
 import org.eclipse.jetty.rewrite.handler.RewriteHandler;
+import org.eclipse.jetty.security.Constraint;
 import org.eclipse.jetty.server.AsyncRequestLogWriter;
 import org.eclipse.jetty.server.CustomRequestLog;
 import org.eclipse.jetty.server.ForwardedRequestCustomizer;
@@ -131,7 +131,7 @@ public final class FeServer {
         DefaultHandler defaultHandler = new DefaultHandler();
         defaultHandler.setShowContexts(false);
         Handler.Sequence handlers = new Handler.Sequence(new ContextHandlerCollection(
-            catalogContext(webappRoot).getCoreContextHandler(), onboardingContext(webappRoot).getCoreContextHandler()), defaultHandler);
+            catalogContext(webappRoot), onboardingContext(webappRoot)), defaultHandler);
 
         GzipHandler gzip = new GzipHandler();
         gzip.setMinGzipSize(1024);
@@ -280,21 +280,15 @@ public final class FeServer {
     }
 
     private static ConstraintSecurityHandler traceDisabled() {
-        ServletConstraint forbidden = new ServletConstraint();
-        forbidden.setName("Disable TRACE");
-        forbidden.setAuthenticate(true);
-        forbidden.setRoles(new String[0]);
         ConstraintMapping trace = new ConstraintMapping();
         trace.setPathSpec("/");
         trace.setMethod("TRACE");
-        trace.setConstraint(forbidden);
+        trace.setConstraint(Constraint.FORBIDDEN);
 
-        ServletConstraint open = new ServletConstraint();
-        open.setName("Enable everything but TRACE");
         ConstraintMapping everythingElse = new ConstraintMapping();
         everythingElse.setPathSpec("/");
         everythingElse.setMethodOmissions(new String[]{"TRACE"});
-        everythingElse.setConstraint(open);
+        everythingElse.setConstraint(Constraint.ALLOWED);
 
         ConstraintSecurityHandler security = new ConstraintSecurityHandler();
         security.setConstraintMappings(List.of(trace, everythingElse));

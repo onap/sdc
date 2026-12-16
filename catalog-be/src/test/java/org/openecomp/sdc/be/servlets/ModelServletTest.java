@@ -33,13 +33,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.client.Entity;
-import javax.ws.rs.core.HttpHeaders;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response.Status;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response.Status;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jetty.http.HttpStatus;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -275,7 +275,8 @@ class ModelServletTest extends JerseyTest {
         final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "createModel.modelCreateRequest", "must not be null");
+        assertSingleViolation(response, "createModel.modelCreateRequest", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(modelBusinessLogic);
     }
 
@@ -286,7 +287,8 @@ class ModelServletTest extends JerseyTest {
         final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "createModel.modelImportsZip", "must not be null");
+        assertSingleViolation(response, "createModel.modelImportsZip", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(modelBusinessLogic);
     }
 
@@ -297,7 +299,8 @@ class ModelServletTest extends JerseyTest {
         final var response = target(rootPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .post(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "createModel.modelCreateRequest.modelType", "Model type cannot be null");
+        assertSingleViolation(response, "createModel.modelCreateRequest.modelType", "Model type cannot be null",
+            "Model type cannot be null");
         verifyNoInteractions(modelBusinessLogic);
     }
 
@@ -308,7 +311,8 @@ class ModelServletTest extends JerseyTest {
         final var response = target(importsPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .put(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "updateModelImports.modelName", "must not be null");
+        assertSingleViolation(response, "updateModelImports.modelName", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(modelBusinessLogic);
     }
 
@@ -318,7 +322,8 @@ class ModelServletTest extends JerseyTest {
         final var response = target(importsPath.toString()).request(MediaType.APPLICATION_JSON)
             .header(Constants.USER_ID_HEADER, USER_ID)
             .put(Entity.entity(formDataMultiPart, MediaType.MULTIPART_FORM_DATA));
-        assertSingleViolation(response, "updateModelImports.modelImportsZip", "must not be null");
+        assertSingleViolation(response, "updateModelImports.modelImportsZip", "must not be null",
+            "{javax.validation.constraints.NotNull.message}");
         verifyNoInteractions(modelBusinessLogic);
     }
 

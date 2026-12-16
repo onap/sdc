@@ -38,4 +38,4 @@ RUN apk del .build-deps && chmod -R a+rX $JETTY_FOLDER && chmod 1777 $JETTY_FOLD
 
 USER 65534
 WORKDIR $JETTY_FOLDER
-ENTRYPOINT ["sh", "-c", "${JETTY_BASE}/startup.sh"]
+ENTRYPOINT ["sh", "-c", "exec \"${JETTY_BASE}/startup.sh\""]

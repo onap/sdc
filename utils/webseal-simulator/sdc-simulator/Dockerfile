@@ -8,26 +8,26 @@ RUN addgroup onap && adduser --no-create-home --disabled-password --ingroup onap
 # wget for fetching jetty, gettext for envsubst
 RUN apk update && apk add --no-cache wget gettext
 
-ENV JETTY_HOME=$JETTY_FOLDER
+ENV JETTY_HOME=$JETTY_FOLDER-home
 ENV JETTY_BASE=$JETTY_FOLDER
-ENV JETTY_USER=onap
-ENV JETTY_GROUP=onap
 
-RUN mkdir -p $JETTY_FOLDER && chown onap:onap $JETTY_FOLDER
+RUN mkdir -p "$JETTY_HOME" "$JETTY_BASE" && chown onap:onap "$JETTY_HOME" "$JETTY_BASE"
 
 USER onap
+WORKDIR $JETTY_BASE
 
-#Download jetty
-RUN wget -q https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-distribution/${jetty-distribution.version}/jetty-distribution-${jetty-distribution.version}.tar.gz --tries=3 -O $JETTY_FOLDER/jetty.tar.gz && \
-        tar xz -C $JETTY_FOLDER -f $JETTY_FOLDER/jetty.tar.gz --strip 1 && \
-        rm -rf $JETTY_FOLDER/jetty.tar.gz
-RUN sed -i 's/"jetty"/"onap"/g' $JETTY_FOLDER/etc/jetty-setuid.xml
+# The Jetty distribution also includes Java EE 8 modules and Servlet 4 APIs.
+RUN wget -q --tries=3 -O "$JETTY_HOME/jetty.tar.gz" \
+        https://repo.maven.apache.org/maven2/org/eclipse/jetty/jetty-home/${jetty.version}/jetty-home-${jetty.version}.tar.gz && \
+    tar xzf "$JETTY_HOME/jetty.tar.gz" -C "$JETTY_HOME" --strip-components=1 && \
+    rm -rf "$JETTY_HOME/jetty.tar.gz" "$JETTY_HOME"/lib/*ee8* "$JETTY_HOME"/lib/jetty-servlet-api-*.jar
 
 # Create required directories
 COPY --chown=onap:onap scripts/create_directories.sh $JETTY_FOLDER/
 RUN chmod +x $JETTY_FOLDER/create_directories.sh && $JETTY_FOLDER/create_directories.sh
 
 # Set up Jetty modules
+COPY --chown=onap:onap files/rewrite-root-to-sdc1.xml $JETTY_BASE/etc/jetty-rewrite-rules.xml
 COPY --chown=onap:onap scripts/create_jetty_modules.sh $JETTY_FOLDER/
 RUN chmod +x $JETTY_FOLDER/create_jetty_modules.sh && $JETTY_FOLDER/create_jetty_modules.sh
 
@@ -37,7 +37,6 @@ COPY --chown=onap:onap files/log4j2.properties $JETTY_FOLDER/config/sdc-simulato
 COPY --chown=onap:onap files/http.ini $JETTY_FOLDER/start.d/http.ini
 COPY --chown=onap:onap files/https.ini $JETTY_FOLDER/start.d/https.ini
 COPY --chown=onap:onap files/ssl.ini $JETTY_FOLDER/start.d/ssl.ini
-COPY --chown=onap:onap files/rewrite-root-to-sdc1.xml $JETTY_FOLDER/etc/rewrite-root-to-sdc1.xml
 
 # Copy keystores
 COPY --chown=onap:onap files/org.onap.sdc.trust.jks $JETTY_FOLDER/etc/
@@ -48,4 +47,4 @@ COPY --chown=onap:onap startup.sh $JETTY_FOLDER/
 
 RUN chmod 770 $JETTY_FOLDER/startup.sh
 
-ENTRYPOINT [ "sh", "-c", "${JETTY_HOME}/startup.sh"]
+ENTRYPOINT ["./startup.sh"]

@@ -27,7 +27,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import org.openecomp.sdc.common.api.Constants;
 import org.slf4j.Logger;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
 

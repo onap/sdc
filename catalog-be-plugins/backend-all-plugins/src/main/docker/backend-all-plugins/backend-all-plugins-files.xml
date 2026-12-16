@@ -37,6 +37,7 @@
             </includes>
             <directory>${project.parent.basedir}/etsi-nfv-nsd-csar-plugin/target</directory>
             <outputDirectory></outputDirectory>
+            <fileMode>0644</fileMode>
         </fileSet>
     </fileSets>
 

@@ -22,24 +22,24 @@ package org.openecomp.sdc.be.server;
 
 import ch.qos.logback.classic.ViewStatusMessagesServlet;
 import ch.qos.logback.classic.servlet.LogbackServletContextListener;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.Filter;
+import jakarta.servlet.Servlet;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import javax.servlet.DispatcherType;
-import javax.servlet.Filter;
-import javax.servlet.Servlet;
-import org.eclipse.jetty.security.ConstraintMapping;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlet.DefaultServlet;
+import org.eclipse.jetty.ee10.servlet.ErrorPageErrorHandler;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.webapp.AbstractConfiguration;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+import org.eclipse.jetty.security.Constraint;
 import org.eclipse.jetty.server.SymlinkAllowedResourceAliasChecker;
-import org.eclipse.jetty.servlet.DefaultServlet;
-import org.eclipse.jetty.servlet.ErrorPageErrorHandler;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.util.security.Constraint;
-import org.eclipse.jetty.webapp.AbstractConfiguration;
-import org.eclipse.jetty.webapp.WebAppContext;
 import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.glassfish.jersey.server.ServerProperties;
 import org.glassfish.jersey.server.filter.RolesAllowedDynamicFeature;
@@ -90,11 +90,15 @@ public final class CatalogBeWebApp extends AbstractConfiguration {
         "etags", "false",
         "useFileMappedBuffer", "true");
 
+    public CatalogBeWebApp() {
+        super(new Builder());
+    }
+
     @Override
     public void configure(WebAppContext context) {
         // Boot clears the alias checks of a WebAppContext; this is the one Jetty installs by default.
         context.addAliasCheck(new SymlinkAllowedResourceAliasChecker(context));
-        context.setInitParameter("org.eclipse.jetty.servlet.Default.dirAllowed", "false");
+        context.setInitParameter(DefaultServlet.CONTEXT_INIT + "dirAllowed", "false");
         context.setInitParameter("org.togglz.core.manager.TogglzConfig", TogglzConfiguration.class.getName());
         context.setWelcomeFiles(new String[]{"swagger-ui/index.html"});
         // Boot's own error handler would also render error pages for PUT and DELETE, which Jetty's leaves empty.
@@ -172,21 +176,15 @@ public final class CatalogBeWebApp extends AbstractConfiguration {
      * TRACE refused with 403, as {@code webdefault.xml} declared it.
      */
     private static ConstraintSecurityHandler traceDisabled() {
-        Constraint forbidden = new Constraint();
-        forbidden.setName("Disable TRACE");
-        forbidden.setAuthenticate(true);
-        forbidden.setRoles(new String[0]);
         ConstraintMapping trace = new ConstraintMapping();
         trace.setPathSpec("/");
         trace.setMethod("TRACE");
-        trace.setConstraint(forbidden);
+        trace.setConstraint(Constraint.FORBIDDEN);
 
-        Constraint open = new Constraint();
-        open.setName("Enable everything but TRACE");
         ConstraintMapping everythingElse = new ConstraintMapping();
         everythingElse.setPathSpec("/");
         everythingElse.setMethodOmissions(new String[]{"TRACE"});
-        everythingElse.setConstraint(open);
+        everythingElse.setConstraint(Constraint.ALLOWED);
 
         ConstraintSecurityHandler security = new ConstraintSecurityHandler();
         security.setConstraintMappings(List.of(trace, everythingElse));

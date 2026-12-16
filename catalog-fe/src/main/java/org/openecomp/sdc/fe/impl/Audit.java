@@ -20,7 +20,7 @@
 package org.openecomp.sdc.fe.impl;
 
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.openecomp.sdc.common.api.Constants;
 import org.slf4j.Logger;
 

@@ -23,7 +23,7 @@ package org.openecomp.sdc.be.servlets;
 import org.openecomp.sdc.be.config.Configuration;
 import org.junit.Test;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 public class ConfigMgrServletTest {
 

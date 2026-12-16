@@ -60,7 +60,7 @@ org.springframework.context.event.internalEventListenerProcessor : org.springfra
 packageUploadManagerController : org.openecomp.sdcrests.vsp.rest.controllers.OrchestrationTemplateCandidateUploadManagerControllerImpl
 processes : org.openecomp.sdcrests.vsp.rest.services.ProcessesImpl scope=prototype
 prometheusMetricsController : org.openecomp.sdcrests.metrics.impl.PrometheusMetricControllerImpl
-prometheusRegistry : micrometerSpringConfig#prometheusRegistry -> io.micrometer.prometheus.PrometheusMeterRegistry destroy-method=(inferred)
+prometheusRegistry : micrometerSpringConfig#prometheusRegistry -> io.micrometer.prometheusmetrics.PrometheusMeterRegistry destroy-method=(inferred)
 requestMappingHandlerAdapter : onboardingMvcConfiguration#requestMappingHandlerAdapter -> org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter destroy-method=(inferred)
 requestMappingHandlerMapping : onboardingMvcConfiguration#requestMappingHandlerMapping -> org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping destroy-method=(inferred)
 resourceHandlerMapping : onboardingMvcConfiguration#resourceHandlerMapping -> org.springframework.web.servlet.HandlerMapping destroy-method=(inferred)

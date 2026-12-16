@@ -21,7 +21,7 @@
 package org.openecomp.sdcrests.applicationconfig.rest.services;
 
 import java.io.IOException;
-import javax.servlet.http.Part;
+import jakarta.servlet.http.Part;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
@@ -33,7 +33,7 @@ import org.openecomp.sdcrests.applicationconfiguration.types.ConfigurationDataDt
 import org.openecomp.sdcrests.wrappers.GenericCollectionWrapper;
 import org.springframework.http.HttpStatus;
 
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
